@@ -16,18 +16,16 @@
       "wheel"
       "libvirtd"
       "kvm"
-      "input"
       "podman" # To use docker socket with podman
     ];
     initialPassword = "nixos";
   }) userConfigs;
 
   ### Fix non creation of Desktop...Download folder in graphical mode
+  ### (primary user resolved once in configurations/modules/misc/primary-user.nix)
   systemd.services."fix-xdg-user-dirs" =
     let
-      username = lib.head (
-        lib.filter (u: config.users.users.${u}.isNormalUser or false) (lib.attrNames config.users.users)
-      );
+      username = config.users.primaryUser;
     in
     rec {
       enable = config.services.xserver.enable;
@@ -49,15 +47,15 @@
         NoNewPrivileges = "yes";
       };
       script = ''
-        HOME=/home/${serviceConfig.User}
-        testFile=$HOME/.xdg-user-dir-done
+          HOME=/home/${serviceConfig.User}
+          testFile=$HOME/.xdg-user-dir-done
 
-        ### test if ".xdg-user-dir-done" is created
-        if [ -e "$testFile" ]; then
-          exit 0
-        else
-          touch $testFile
-        fi
+          ### test if ".xdg-user-dir-done" is created
+          if [ -e "$testFile" ]; then
+            exit 0
+          else
+            touch $testFile
+          fi
 
         ### if the file is not detect on the first check, execute the command
         xdg-user-dirs-update

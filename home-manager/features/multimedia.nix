@@ -14,9 +14,9 @@ in
   home.packages =
     (with pkgs; [
       vlc
-      amberol
-      pika-backup
-      warp
+      #amberol
+      #pika-backup
+      #warp
     ])
     ++ (with pkgs.pkgsUnstable; [
     ])
@@ -24,7 +24,7 @@ in
       (with pkgs; [
         discord
       ])
-      ++ (with pkgs.pkgsUnstable; [
+      ++ (with pkgs.pkgsMaster; [
         deezer-enhanced
       ])
     )

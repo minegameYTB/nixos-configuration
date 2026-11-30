@@ -6,7 +6,6 @@
     ### Core
     ../configurations/hardware-configuration/machines/hp-probook/hardware-configuration.nix
     ../configurations/hardware-configuration/specific/intel-firmware.nix
-    ../configurations/configs/bootloader/systemd-boot.nix
     ../configurations/configs/networking
     ../configurations/configs/system/tmp-on-tmpfs.nix
     ../configurations/configs/specific/laptop/power-mgmt.nix
@@ -48,6 +47,6 @@
   containerSubsystems = {
     nixos = false; # Declarative NixOS containers (containers.*)
     podman = true;
-    nspawn = true; # nspawnctl (systemd-nspawn on ZFS)
+    nspawn = false; # nspawnctl (systemd-nspawn on ZFS)
   };
 }

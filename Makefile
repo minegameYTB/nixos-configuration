@@ -1,7 +1,7 @@
 # -- Build variable and "fake target" --
 NIX_FLAGS=--extra-experimental-features "nix-command flakes"
 SCRIPT_DIR=$(shell pwd)/script
-.PHONY: help update-flake mksymlink run-deadnix run-shellcheck iso-gnome iso-minimal iso-all
+.PHONY: help update-flake mksymlink run-deadnix run-shellcheck env iso-gnome iso-minimal iso-all
 
 # -- Use help target by default (use '#' 3 times to show comment for help) --
 .DEFAULT_GOAL := help
@@ -23,6 +23,9 @@ run-deadnix:    ### Run deadnix (remove unused declaration in nix expressions)
 
 run-shellcheck: ### Run shellcheck on Bash entrypoints
 	bash "$(SCRIPT_DIR)/run-shellcheck"
+
+env:            ### Build tight per-service envs and list their bins
+	bash "$(SCRIPT_DIR)/build-env"
 
 iso-gnome:      ### Build GNOME ISO → /tmp/iso-gnome.iso
 	bash "$(SCRIPT_DIR)/build-iso-gnome"

@@ -8,7 +8,17 @@ shellcheck -x \
   install-lib/lib.sh \
   install-lib/checkpoint.sh \
   install-lib/nixos-install.sh \
-  script/test-install-logic.sh \
+  test/test-install-logic.sh \
+  test/test-repo-info.sh \
+  test/lib-fragments.sh \
+  test/test-auto-update-reboot.sh \
+  test/test-auto-update-sh.sh \
+  test/test-auto-update-checkout.sh \
+  test/test-auto-update-build-retry.sh \
+  test/test-auto-update-disk-space.sh \
+  test/test-auto-update-env-runtime.sh \
   script/update-flake \
   script/mksymlink \
-  script/run-deadnix
+  script/run-deadnix \
+  script/build-env \
+  pkgs/linux-next/update.sh

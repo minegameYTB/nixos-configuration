@@ -15,9 +15,11 @@ let
   ### Patch sources: GitHub PR patches (url + hash) or local patch files
   patchList = [
     {
-      ### claude-desktop PR — append ".patch" to the PR URL
-      url = "https://github.com/NixOS/nixpkgs/pull/537215.patch";
-      hash = "sha256-C5ly3Lpl5Kqohwv0OLR3qwBQOvPCni4/Rpg5vywNv60=";
+      ### typescript-language-server 6.0.2 pnpm hash fix — remove after
+      ### nixos-unstable promotion of #572951
+      ### https://github.com/NixOS/nixpkgs/pull/572951
+      url = "https://github.com/NixOS/nixpkgs/pull/572951.patch";
+      hash = "sha256-aQG98PUp2WsbI7ZKuTPcjCibCIKb2ldl75Tbl58+i8A=";
     }
 
     ### Local patches (uncomment as needed)

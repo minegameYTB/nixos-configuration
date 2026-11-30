@@ -107,8 +107,14 @@
   ### Udev
   services.udev.packages = [ pkgs.gnome-settings-daemon ];
 
-  ### expose flake in top level derivation
+  ### Expose flake in top level derivation
   system.copyFlakeConfiguration = true;
+
+  ### Disabled: breaks nixos-install (NixOS/nixpkgs#408507, no /etc/passwd in chroot).
+  services.userborn = {
+    enable = false;
+    importLegacyState = true;
+  };
 
   ### Appimage support
   programs.appimage = {

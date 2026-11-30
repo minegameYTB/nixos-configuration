@@ -5,6 +5,118 @@
   ...
 }:
 
+let
+  gv = lib.gvariant;
+
+  ### blur-my-shell effect pipelines.
+  ###
+  ### The `pipelines` key (type a{sa{sv}}) holds every pipeline definition.
+  ### dconf knows nothing about sub-keys: writing this key *replaces* the
+  ### schema default wholesale, so all five pipelines shipped by the schema
+  ### must be spelled out here — omitting `pipeline_default` would break the
+  ### panel/applications/overview components, which reference it by name.
+  ###
+  ### The definitions below are the v77 schema default verbatim, except for
+  ### `pipeline_liquid_glass`, whose luminosity effect carries the tweaks made
+  ### in the preferences (that pipeline is what `popup.pipeline` selects).
+  ### Params left out of an effect fall back to the effect class defaults
+  ### (see `effects_manager.js`), so only the changed ones need to be listed —
+  ### `saturation_multiplicator` is kept explicit because the schema default
+  ### (1.1) differs from the class default (1.0).
+
+  # a{sv} — dict whose values are GVariant variants: pipelines, effects, params
+  svDict =
+    attrs: gv.mkArray (lib.mapAttrsToList (k: v: gv.mkDictionaryEntry k (gv.mkVariant v)) attrs);
+
+  # a{sT} — dict keeping each value's own type: the top-level a{sa{sv}} map,
+  # whose values are a{sv} and must NOT be wrapped in a variant again.
+  sDict = attrs: gv.mkArray (lib.mapAttrsToList (k: v: gv.mkDictionaryEntry k v) attrs);
+
+  # An effect entry: { type, id, params? } wrapped in a variant.
+  effect =
+    type: id: params:
+    gv.mkVariant (
+      svDict ({ inherit type id; } // lib.optionalAttrs (params != { }) { params = svDict params; })
+    );
+
+  pipelines = sDict {
+    pipeline_default = svDict {
+      name = "Default";
+      effects = gv.mkArray [
+        (effect "dual_kawase_blur" "effect_000000000000" {
+          unscaled_radius = gv.mkInt32 30;
+          # Tuned: 0.45 instead of the 0.6 schema default.
+          brightness = 0.45;
+        })
+      ];
+    };
+
+    pipeline_liquid_glass = svDict {
+      name = "Liquid Glass";
+      effects = gv.mkArray [
+        (effect "luminosity" "effect_liquid_glass_luminosity" {
+          saturation_multiplicator = 1.1;
+          # "Shift brightness" / "Brightness multiplier" — the two sliders
+          # tuned in the pipeline editor (defaults: 0.0 / 1.0).
+          brightness_shift = 0.0;
+          brightness_multiplicator = 0.7;
+        })
+        (effect "refraction" "effect_liquid_glass_refraction" { tint = gv.mkInt32 0; })
+        (effect "noise" "effect_liquid_glass_noise" { noise = 0.1; })
+      ];
+    };
+
+    pipeline_vapor_glass = svDict {
+      name = "Vapor Glass";
+      effects = gv.mkArray [
+        (effect "luminosity" "effect_vapor_glass_luminosity" {
+          saturation_multiplicator = 1.1;
+        })
+        (effect "wave" "effect_vapor_glass_wave" { })
+        (effect "refraction" "effect_vapor_glass_refraction" { tint = gv.mkInt32 0; })
+        (effect "noise" "effect_vapor_glass_noise" { noise = 0.1; })
+      ];
+    };
+
+    pipeline_classic_light_background = svDict {
+      name = "Classic Light Background";
+      effects = gv.mkArray [
+        (effect "dual_kawase_blur" "effect_classic_light_blur" {
+          unscaled_radius = gv.mkInt32 30;
+          brightness = 0.6;
+        })
+        (effect "color" "effect_classic_light_color" {
+          color = gv.mkTuple [
+            1.0
+            1.0
+            1.0
+            0.25
+          ];
+          blend_mode = gv.mkInt32 17;
+        })
+      ];
+    };
+
+    pipeline_classic_dark_background = svDict {
+      name = "Classic Dark Background";
+      effects = gv.mkArray [
+        (effect "dual_kawase_blur" "effect_classic_dark_blur" {
+          unscaled_radius = gv.mkInt32 30;
+          brightness = 0.6;
+        })
+        (effect "color" "effect_classic_dark_color" {
+          color = gv.mkTuple [
+            0.4
+            0.4
+            0.4
+            0.35
+          ];
+          blend_mode = gv.mkInt32 17;
+        })
+      ];
+    };
+  };
+in
 {
   ### Dconf settings
   programs.dconf = {
@@ -24,7 +136,33 @@
           ### Lock some settings
           locks = [
             "/org/gnome/desktop/app-folders/folder-children"
-            "/org/gnome/shell/extensions/blur-my-shell/hacks-level"
+
+            ### blur-my-shell runs `update_from_old_settings` on every load
+            ### while `settings-version` is below CURRENT_SETTINGS_VERSION (8
+            ### as of v77). That migration reads the legacy per-component
+            ### sigma/brightness values still present in the user database,
+            ### creates a `pipeline_migrated_dynamic_blur` pipeline, reassigns
+            ### the components to it and writes the whole `pipelines` dict
+            ### back — into the user database, which comes first in the
+            ### profile and therefore shadows the declarative value below for
+            ### good. Declaring version 8 makes the migration a no-op, and the
+            ### lock makes the user database's stale `2` lose on read (a lock
+            ### redirects reads to the database holding it, and also blocks
+            ### writes to that key).
+            ### Bump only if upstream raises CURRENT_SETTINGS_VERSION and its
+            ### new migration steps become wanted.
+            "/org/gnome/shell/extensions/blur-my-shell/settings-version"
+
+            ### The user database still points the dock at the v72
+            ### `pipeline_default_rounded`, which v77 dropped; with the
+            ### migration disabled nothing rewrites it, so the declared value
+            ### has to win the read.
+            "/org/gnome/shell/extensions/blur-my-shell/dash-to-dock/pipeline"
+
+            ### Same story for the blur mode: the user database holds the v72
+            ### static blur, and that key would otherwise shadow the dynamic
+            ### mode declared below.
+            "/org/gnome/shell/extensions/blur-my-shell/dash-to-dock/static-blur"
           ];
           settings = {
             "org/gnome/desktop/wm/preferences" = {
@@ -53,19 +191,49 @@
             };
 
             "org/gnome/shell/extensions/blur-my-shell" = {
-              hacks-level = lib.gvariant.mkInt32 2;
+              inherit pipelines;
+              # CURRENT_SETTINGS_VERSION of v77's settings_updater.js — the
+              # value must be >= it or the migration described above runs.
+              settings-version = lib.gvariant.mkInt32 8;
             };
 
             "org/gnome/shell/extensions/blur-my-shell/panel" = {
               static-blur = false;
+              gradient-panel = true;
+              # 0 = Top, 1 = Bottom
+              gradient-panel-mode = lib.gvariant.mkInt32 0;
+              override-background-dynamically = true;
+              # 0 = Blur on Window Proximity, 1 = Background on Window Proximity
+              override-background-dynamically-mode = lib.gvariant.mkInt32 0;
             };
 
             "org/gnome/shell/extensions/blur-my-shell/applications" = {
               blur = true;
-              brightness = "0.8";
+              # type `d` — a quoted string here would be rejected by GSettings
+              brightness = 0.8;
               opacity = lib.gvariant.mkInt32 245;
               dynamic-opacity = false;
+              # "Blur on overview" — shows the blur on every workspace, at some
+              # performance cost (default false)
+              blur-on-overview = true;
               whitelist = [ "com.mitchellh.ghostty" ];
+            };
+
+            "org/gnome/shell/extensions/blur-my-shell/popup" = {
+              pipeline = "pipeline_liquid_glass";
+            };
+
+            "org/gnome/shell/extensions/blur-my-shell/dash-to-dock" = {
+              # v72's `pipeline_default_rounded` no longer exists; the user
+              # database still references it and is locked out above, so the
+              # real default has to be spelled out here.
+              pipeline = "pipeline_default";
+              # Dynamic blur rather than static — "static-blur" reads
+              # "whether to use static or dynamic blur" in the schema, and
+              # both the schema default and the user database say static.
+              # Dynamic follows the dock as its background changes, at a
+              # small extra GPU cost.
+              static-blur = false;
             };
 
             "org/gnome/shell/extensions/dash-to-dock" = {
@@ -90,6 +258,10 @@
               menu-button-extensions-app = "com.mattjakeman.ExtensionManager.desktop";
               menu-button-system-monitor = "missioncenter";
               symbolic-icon = true;
+            };
+
+            "org/gnome/shell/extensions/tiling-assistant" = {
+              enable-layout-picker = false;
             };
 
             "org/gnome/shell/extensions/user-theme" = {

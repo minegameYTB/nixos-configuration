@@ -9,7 +9,7 @@
   ### Inputs (nixpkgs-main, unstable, hm, stylix...)
   inputs = {
     ### Main nixpkgs channel
-    nixpkgs-main.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-main.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     ### To test a PR: github:username/repo?ref=pull/<PR number>/head
 
@@ -19,7 +19,8 @@
     #ctrl-os.url = "https://channels.ctrl-os.com/channel/ctrlos-24.05.tar.xz";
 
     ### Specific nixpkgs revisions (staging, master, or PR branches)
-    #nixpkgs-master.url = "github:NixOS/nixpkgs/034c0f3a92afae7fd757537058c060720844c004";
+    # master @ 15 Nov 2026 — includes deezer-enhanced build-from-source (#584173)
+    nixpkgs-master.url = "github:NixOS/nixpkgs/76400bc686b0b6ad906f68ca385531a11f135704";
     nixpkgs-pr.url = "github:NixOS/nixpkgs?ref=pull/537215/head";
 
     ### Kernel
@@ -42,24 +43,24 @@
     };
 
     ### Remote flake modules
-    declarative-flatpak.url = "github:in-a-dil-emma/declarative-flatpak/v4.1.7";
+    declarative-flatpak.url = "github:in-a-dil-emma/declarative-flatpak/v4.2.1";
 
     ### Pinned inputs (lock file ensures reproducibility; update manually after testing)
-    # Home-manager - release-26.05 (18 Jul 2026)
+    # Home-manager - master (16 Oct 2026)
     home-manager = {
-      url = "github:nix-community/home-manager/4ce190229c73d44536caa7072f6308fb2d8feeb3";
+      url = "github:nix-community/home-manager/82ce401aa350502897c3f2e85f384d61cd3b0b6d";
       inputs.nixpkgs.follows = "nixpkgs-main";
     };
 
-    # Stylix - release-26.05 (14 Jul 2026)
+    # Stylix - master (25 Oct 2026)
     stylix = {
-      url = "github:danth/stylix/2245fa9e16034149b6501834b99863a486e94725";
+      url = "github:danth/stylix/3e27b6c499e507df6e3bb8eca3614f5c95e28140";
       inputs.nixpkgs.follows = "nixpkgs-main";
     };
 
     # Lazyvim-nix - main
     lazyvim = {
-      url = "github:pfassina/lazyvim-nix/v16.0.0";
+      url = "github:pfassina/lazyvim-nix/v16.0.1";
       inputs.nixpkgs.follows = "nixpkgs-main";
     };
 
@@ -134,7 +135,7 @@
       ### Allow unfree packages
       nixpkgsConfig = {
         allowUnfree = true;
-        permittedInsecurePackages = [ "deezer-enhanced-1.5.1" ];
+        #permittedInsecurePackages = [ "nwjs-0.102.1" ];
       };
 
       inherit (nixpkgs-main) lib;
@@ -211,18 +212,27 @@
           home-manager = {
             useGlobalPkgs = true;
             useUserPackages = true;
-            users = lib.mapAttrs (
-              username: _:
-              import ./hm-profiles/users/${username}/default.nix {
-                inherit
-                  username
-                  globalFeatures
-                  userConfigs
-                  userOverrides
-                  inputs
-                  ;
-              }
-            ) userConfigs;
+            users = lib.mapAttrs (username: _: {
+              imports = [
+                (import ./hm-profiles/users/${username}/default.nix {
+                  inherit
+                    username
+                    globalFeatures
+                    userConfigs
+                    userOverrides
+                    inputs
+                    ;
+                  ### The HM stylix module is injected by the NixOS stylix
+                  ### module, so HM `stylix.*` options only exist when system
+                  ### stylix is enabled. Forward it so stylix-gated HM features
+                  ### are skipped instead of breaking eval on CLI machines.
+                  withStylix = config.stylix.enable;
+                })
+                ### NixOS-only HM additions (gated via osConfig), the
+                ### counterpart of configs/specific/standalone in mkHome.
+                ./home-manager/configs/specific/nixos
+              ];
+            }) userConfigs;
             extraSpecialArgs = specialArgs system // {
               inherit
                 globalFeatures
@@ -333,6 +343,14 @@
             lib.filterAttrs (n: _: lib.hasPrefix "iso-" n) self.nixosConfigurations
           )
         )
+      );
+
+      ### VM integration tests (healthcheck + auto-rollback wiring, stock kernel)
+      checks = lib.genAttrs systems (
+        system:
+        lib.optionalAttrs (system == "x86_64-linux") {
+          auto-update-vm = import ./test/nixos/auto-update-vm.nix { pkgs = pkgsFor system; };
+        }
       );
 
       ### NixOS configurations (defined in machine.nix)
