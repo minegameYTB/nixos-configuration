@@ -216,7 +216,7 @@ in
               # "Blur on overview" — shows the blur on every workspace, at some
               # performance cost (default false)
               blur-on-overview = true;
-              whitelist = [ "com.mitchellh.ghostty" ];
+              #whitelist = [ "com.mitchellh.ghostty" ];
             };
 
             "org/gnome/shell/extensions/blur-my-shell/popup" = {
