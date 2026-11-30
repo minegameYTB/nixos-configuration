@@ -26,6 +26,22 @@
     enable = true;
     enableBashCompletion = true;
     vteIntegration = true;
+    ### zsh links the `main` keymap to `viins` instead of `emacs` when $EDITOR
+    ### or $VISUAL contains the string "vi" — and EDITOR is `nvim`. In vi
+    ### insert mode every Alt+ combo (ESC-prefixed) is read as vi input:
+    ### alt+backspace stops deleting words (undefined-key) and drops the line
+    ### into vi command mode, so the following keystrokes are executed as vi
+    ### commands instead of being inserted — the "zsh bugs out on alt+return"
+    ### symptom (alt+enter/`^[^M` is also unbound there, so it accepts the
+    ### line instead of doing the multiline insert documented in
+    ### hm-profiles/users/minegame/apps.nix).
+    ### `bindkey -e` re-links main → emacs. It lives in shellInit (/etc/zshenv)
+    ### on purpose: that runs BEFORE /etc/zinputrc, which binds the terminfo
+    ### keys (Home/End/Delete/PageUp/PageDown) into `main` — binding emacs
+    ### later, in interactiveShellInit, would silently drop those.
+    shellInit = ''
+      bindkey -e
+    '';
     interactiveShellInit = ''
       #VM_OPTS="$(echo '-smp 2 -m 4096 -spice port=3001,disable-ticketing=on -device virtio-vga -display gtk')"
     '';
