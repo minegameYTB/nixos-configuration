@@ -160,9 +160,9 @@ Manual run: `sudo systemctl start nixos-auto-update.service`.
 `flake-autoupdate` is a pointer at the last soaked-green source commit — pure mirror, never any robot commit. Humans write to the source, the workflow validates the exact committed tree and advances the pointer, machines follow the pointer and build the channel tree tel quel:
 
 ```
-feat/auto-update ─┐ (migration phases: SOURCE_BRANCH, one edit per phase)
+feat/auto-update ─┐ (earlier phases — validation only, never the pointer)
 prepare/nixos-26.11┤
-flake ────────────┘ (steady state)
+flake ────────────┘ (SOURCE_BRANCH: steady state)
         │  validate exact tree: test/*.sh + toplevel evals (green only)
         ▼
 flake-autoupdate ◄── pointer advance after SOAK_RUNS (3) consecutive green

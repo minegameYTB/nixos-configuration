@@ -9,6 +9,7 @@
 #
 # Migration path: feat/auto-update -> prepare/nixos-26.11 -> flake
 # (one SOURCE_BRANCH edit per phase + advance_now run, see doc/auto-update.md).
+# Final phase applied: SOURCE_BRANCH is flake (steady state).
 
 name: flake-autoupdate
 
@@ -34,7 +35,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SOURCE_BRANCH: prepare/nixos-26.11
+  SOURCE_BRANCH: flake
   BUFFER_BRANCH: flake-autoupdate
   SOAK_RUNS: "3"
   # Both machines carry the real autoUpdate wiring (EFI + BIOS bootloader
