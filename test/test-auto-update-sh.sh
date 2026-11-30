@@ -6,7 +6,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib-fragments.sh
+# shellcheck source=test/lib-fragments.sh
 source "$REPO/test/lib-fragments.sh"
 T=/tmp/opencode/autoupdate-test
 rm -rf "$T"; mkdir -p "$T/fakebin" "$T/rundir"
@@ -27,23 +27,26 @@ fragment health.nix health > "$T/health.func"
 fragment transaction.nix write-marker > "$T/write-marker.func"
 fragment transaction.nix transaction > "$T/transaction.func"
 sed -i "s|''\${|\${|g" "$T/transaction.func"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${toString notifyTimeout}|15000|' -e 's|\${notifyIcon}|nix-snowflake-white|' \
   "$T/notifier-user.func" > "$T/nu.func"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${toString notifyTimeout}|15000|' -e 's|\${notifyIcon}|nix-snowflake-white|' \
     -e 's|\${openLogScript}|/nix/store/test-open-log|' \
   "$T/notifier-root.func" > "$T/nr.func"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${notifyIcon}|nix-snowflake-white|' \
   "$T/notifier-waiter.func" > "$T/nw.func"
 # Fragments carry Nix `''${...}` escapes: resolve them to plain bash ${...}.
 sed -i "s|''\${|\${|g" "$T/nu.func" "$T/nr.func" "$T/nw.func" "$T/output-render.func"
 # ── click-to-open waiter body (failure notice → xdg-open the log) ──
 fragment notifier.nix open-log-waiter-script > "$T/ol.func"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e "s|''\${|\${|g" \
     -e 's|\${notifyIcon}|nix-snowflake-white|g' \
     -e 's|\${pkgs\.[a-zA-Z0-9._-]*}|/nix/store/test-pkg|g' \
   "$T/ol.func" > "$T/ol.sh"
-bash -n "$T/ol.sh" \
-  && ok "open-log waiter extracted intact" || ko "open-log waiter extraction broken"
+if bash -n "$T/ol.sh"; then ok "open-log waiter extracted intact"; else ko "open-log waiter extraction broken"; fi
 # errors.toBash is Nix-generated; emulate the two codes under test.
 cat > "$T/errors.func" <<'EOF'
 _err_lookup() {
@@ -62,6 +65,7 @@ _err_lookup() {
   esac
 }
 EOF
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${lib.escapeShellArgs cfg.healthCheck.units}|sshd.service cron.service|' \
     -e 's|\${lib.boolToString cfg.healthCheck.requireNetwork}|true|' \
     -e 's|\${lib.boolToString cfg.healthCheck.checkFailedUnits}|true|' \
@@ -71,6 +75,7 @@ sed -e 's|\${lib.escapeShellArgs cfg.healthCheck.units}|sshd.service cron.servic
     -e 's|\${lib.boolToString cfg.allowReboot}|false|' \
   "$T/health.func" > "$T/health.resolved"
 # (Nix `''${...}` escapes resolved globally below with the `true` variant.)
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${lib.escapeShellArgs cfg.healthCheck.units}|sshd.service cron.service|' \
     -e 's|\${lib.boolToString cfg.healthCheck.requireNetwork}|true|' \
     -e 's|\${lib.boolToString cfg.healthCheck.checkFailedUnits}|true|' \
@@ -79,6 +84,7 @@ sed -e 's|\${lib.escapeShellArgs cfg.healthCheck.units}|sshd.service cron.servic
     -e 's|\${lib.boolToString cfg.healthCheck.autoRollback}|true|' \
     -e 's|\${lib.boolToString cfg.allowReboot}|false|' \
   "$T/health.func" > "$T/health.true"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${lib.escapeShellArgs cfg.healthCheck.units}|sshd.service cron.service|' \
     -e 's|\${lib.boolToString cfg.healthCheck.requireNetwork}|true|' \
     -e 's|\${lib.boolToString cfg.healthCheck.checkFailedUnits}|true|' \
@@ -89,18 +95,32 @@ sed -e 's|\${lib.escapeShellArgs cfg.healthCheck.units}|sshd.service cron.servic
   "$T/health.func" > "$T/health.rb"
 sed -i "s|''\${|\${|g" "$T/health.resolved" "$T/health.true" "$T/health.rb"
 
-grep -q '^[ \t]*_notify_all_users() {' "$T/nr.func" && grep -q '_notify_user' "$T/nr.func" \
-  && ok "notifier-root extracted intact" || ko "notifier-root extraction broken"
-grep -q '^[ \t]*_notify_reboot_waiter() {' "$T/nw.func" && grep -q '_notify_reboot_with_actions' "$T/nw.func" \
-  && ok "reboot-waiter extracted intact" || ko "reboot-waiter extraction broken"
-grep -q '^[ \t]*check_health() {' "$T/health.resolved" \
-  && ok "health extracted intact" || ko "health extraction broken"
-grep -q '^_err_lookup() {' "$T/errors.func" \
-  && ok "errors stub in place" || ko "errors stub missing"
-grep -q '^[ \t]*_write_marker() {' "$T/write-marker.func" \
-  && ok "write-marker extracted intact" || ko "write-marker extraction broken"
-grep -q '^[ \t]*_attempt_boot_installation() {' "$T/transaction.func" \
-  && ok "transaction extracted intact" || ko "transaction extraction broken"
+if grep -q '^[ \t]*_notify_all_users() {' "$T/nr.func" && grep -q '_notify_user' "$T/nr.func"; then
+  ok "notifier-root extracted intact"
+else
+  ko "notifier-root extraction broken"
+fi
+if grep -q '^[ \t]*_notify_reboot_waiter() {' "$T/nw.func" && grep -q '_notify_reboot_with_actions' "$T/nw.func"; then
+  ok "reboot-waiter extracted intact"
+else
+  ko "reboot-waiter extraction broken"
+fi
+if grep -q '^[ \t]*check_health() {' "$T/health.resolved"; then
+  ok "health extracted intact"
+else
+  ko "health extraction broken"
+fi
+if grep -q '^_err_lookup() {' "$T/errors.func"; then ok "errors stub in place"; else ko "errors stub missing"; fi
+if grep -q '^[ \t]*_write_marker() {' "$T/write-marker.func"; then
+  ok "write-marker extracted intact"
+else
+  ko "write-marker extraction broken"
+fi
+if grep -q '^[ \t]*_attempt_boot_installation() {' "$T/transaction.func"; then
+  ok "transaction extracted intact"
+else
+  ko "transaction extraction broken"
+fi
 
 # ── stubs ──
 cat > "$T/fakebin/id" <<'EOF'
@@ -150,25 +170,35 @@ marker_out=$(WORKDIR="$T/rundir" MARKER_VALUE="src lock" bash -c '
   _write_marker "$WORKDIR/marker" "$MARKER_VALUE"
   cat "$WORKDIR/marker"
 ' _ "$T/write-marker.func")
-[[ "$marker_out" == "src lock" ]] && ! ls "$T/rundir"/.marker.* >/dev/null 2>&1 \
-  && ok "marker write is atomic (no temp left)" || ko "marker write broken"
+if [[ "$marker_out" == "src lock" ]] && ! ls "$T/rundir"/.marker.* >/dev/null 2>&1; then
+  ok "marker write is atomic (no temp left)"
+else
+  ko "marker write broken"
+fi
 
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 stage_line=$(grep -n '^      _write_marker "\$STAGED_FILE"' configurations/modules/misc/auto-update/services.nix | cut -d: -f1 | head -1)
 commit_line=$(grep -n '^      _commit_transaction$' configurations/modules/misc/auto-update/services.nix | cut -d: -f1 | head -1)
-[[ -n "$stage_line" && -n "$commit_line" && "$stage_line" -lt "$commit_line" ]] \
-  && ok "staged marker written before transaction commit" || ko "marker/commit order broken"
+if [[ -n "$stage_line" && -n "$commit_line" && "$stage_line" -lt "$commit_line" ]]; then
+  ok "staged marker written before transaction commit"
+else
+  ko "marker/commit order broken"
+fi
 
 # The unchanged-source shortcut exits 0; it must commit the (empty)
 # transaction it opened first, or the EXIT trap logs a bogus rollback.
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 skip_line=$(grep -nF 'if [[ -n "$last_ok" && "$last_ok" == "$SRC_ID $LOCK_HASH" ]]; then' \
   configurations/modules/misc/auto-update/services.nix | cut -d: -f1 | head -1)
 skip_block=$(awk -v s="$skip_line" 'NR >= s { print; if (NR > s && /^      fi$/) exit }' \
   configurations/modules/misc/auto-update/services.nix)
 skip_commit=$(grep -n '^        _commit_transaction$' <<<"$skip_block" | cut -d: -f1)
 skip_exit=$(grep -n '^        exit 0$' <<<"$skip_block" | cut -d: -f1)
-[[ -n "$skip_line" && -n "$skip_commit" && -n "$skip_exit" && "$skip_commit" -lt "$skip_exit" ]] \
-  && ok "unchanged-source skip commits its empty transaction before exit" \
-  || ko "unchanged-source skip exits with an active transaction"
+if [[ -n "$skip_line" && -n "$skip_commit" && -n "$skip_exit" && "$skip_commit" -lt "$skip_exit" ]]; then
+  ok "unchanged-source skip commits its empty transaction before exit"
+else
+  ko "unchanged-source skip exits with an active transaction"
+fi
 
 # ── recovery installs from the built profile, not an empty flake ──
 attempt_out=$(WORKDIR="$T/rundir" bash -c '
@@ -185,10 +215,12 @@ attempt_out=$(WORKDIR="$T/rundir" bash -c '
   _attempt_boot_installation
   cat "$TRANSACTION_DIR/boot-install-attempts"
 ' _ "$T/transaction.func")
-[[ "$attempt_out" == *"SWITCH:/nix/store/new-system"* && "$attempt_out" == *"INSTALL"* \
-  && "$(tail -1 <<<"$attempt_out")" == "2" ]] \
-  && ok "recovery boots the built profile; normal path still rebuilds" \
-  || ko "boot-install dispatch broken"
+if [[ "$attempt_out" == *"SWITCH:/nix/store/new-system"* && "$attempt_out" == *"INSTALL"* \
+  && "$(tail -1 <<<"$attempt_out")" == "2" ]]; then
+  ok "recovery boots the built profile; normal path still rebuilds"
+else
+  ko "boot-install dispatch broken"
+fi
 
 recovery_out=$(WORKDIR="$T/rundir" bash -c '
   set -euo pipefail
@@ -217,11 +249,14 @@ recovery_out=$(WORKDIR="$T/rundir" bash -c '
   _recover_transaction
   echo "RECOVERED:$TRANSACTION_RECOVERED"
 ' _ "$T/transaction.func" "$T/recovery")
-[[ "$recovery_out" == *"ATTEMPT:$T/recovery/new"* \
+if [[ "$recovery_out" == *"ATTEMPT:$T/recovery/new"* \
   && "$recovery_out" == *"MARKER:previous-system:$T/recovery/old"* \
   && "$recovery_out" == *"MARKER:staged-system:$T/recovery/new"* \
-  && "$recovery_out" == *"COMMITTED"* && "$recovery_out" == *"RECOVERED:1"* ]] \
-  && ok "recovery records staged/previous and commits" || ko "recovery markers broken"
+  && "$recovery_out" == *"COMMITTED"* && "$recovery_out" == *"RECOVERED:1"* ]]; then
+  ok "recovery records staged/previous and commits"
+else
+  ko "recovery markers broken"
+fi
 
 retry_out=$(WORKDIR="$T/rundir" bash -c '
   set -euo pipefail
@@ -243,10 +278,13 @@ retry_out=$(WORKDIR="$T/rundir" bash -c '
   _recover_transaction
   echo "ACTIVE:$TRANSACTION_ACTIVE"
 ' _ "$T/transaction.func" "$T/retry")
-[[ "$retry_out" == *"ACTIVE:0"* && "$retry_out" != *"RESTORED"* && ! -d "$T/retry/txn" ]] \
-  && ok "unchanged profile after boot failure → fresh retry, no restore" \
-  || ko "unchanged-profile recovery restored instead of retrying"
+if [[ "$retry_out" == *"ACTIVE:0"* && "$retry_out" != *"RESTORED"* && ! -d "$T/retry/txn" ]]; then
+  ok "unchanged profile after boot failure → fresh retry, no restore"
+else
+  ko "unchanged-profile recovery restored instead of retrying"
+fi
 
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 BASE_PRELUDE='
 log() { :; }
 _status() { :; }
@@ -279,30 +317,42 @@ mksock(){
 mkdir -p "$T/rundir-user/1000"
 mksock "$T/rundir-user/1000"
 run_notify_all "$T/rundir-user" 1
-grep -q 'RUNUSER:.*-u minegame.*notify-send' "$CALLS" \
-  && ok "active user → notify-send via runuser" || ko "active user not notified"
-grep -q 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus' "$CALLS" \
-  && ok "dbus env targets user bus" || ko "dbus env wrong"
-grep -q 'notify-send .* -t 15000' "$CALLS" \
-  && ok "notification carries a timeout" || ko "notification timeout missing"
-grep -q 'notify-send -u normal' "$CALLS" \
-  && ok "urgency flag carries a real urgency (arg-order regression)" || ko "urgency flag broken"
+if grep -q 'RUNUSER:.*-u minegame.*notify-send' "$CALLS"; then
+  ok "active user → notify-send via runuser"
+else
+  ko "active user not notified"
+fi
+if grep -q 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus' "$CALLS"; then
+  ok "dbus env targets user bus"
+else
+  ko "dbus env wrong"
+fi
+if grep -q 'notify-send .* -t 15000' "$CALLS"; then
+  ok "notification carries a timeout"
+else
+  ko "notification timeout missing"
+fi
+if grep -q 'notify-send -u normal' "$CALLS"; then
+  ok "urgency flag carries a real urgency (arg-order regression)"
+else
+  ko "urgency flag broken"
+fi
 
 run_notify_all "$T/rundir-empty" 1
-[[ ! -s "$CALLS" ]] && ok "no session → silent (journal only)" || ko "notified with no session"
+if [[ ! -s "$CALLS" ]]; then ok "no session → silent (journal only)"; else ko "notified with no session"; fi
 
 mkdir -p "$T/rundir-gdm/120"
 mksock "$T/rundir-gdm/120"
 run_notify_all "$T/rundir-gdm" 1
-[[ ! -s "$CALLS" ]] && ok "gdm greeter session ignored" || ko "gdm was notified"
+if [[ ! -s "$CALLS" ]]; then ok "gdm greeter session ignored"; else ko "gdm was notified"; fi
 
 mkdir -p "$T/rundir-lightdm/121"
 mksock "$T/rundir-lightdm/121"
 run_notify_all "$T/rundir-lightdm" 1
-[[ ! -s "$CALLS" ]] && ok "lightdm greeter session ignored" || ko "lightdm was notified"
+if [[ ! -s "$CALLS" ]]; then ok "lightdm greeter session ignored"; else ko "lightdm was notified"; fi
 
 run_notify_all "$T/rundir-user" 0
-[[ ! -s "$CALLS" ]] && ok "notify disabled → silent" || ko "notified while disabled"
+if [[ ! -s "$CALLS" ]]; then ok "notify disabled → silent"; else ko "notified while disabled"; fi
 
 LANG=fr AUTO_UPDATE_RUN_USER_DIR="$T/rundir-user" NOTIFICATIONS_ENABLED=1 bash -c "
   $BASE_PRELUDE
@@ -310,8 +360,7 @@ LANG=fr AUTO_UPDATE_RUN_USER_DIR="$T/rundir-user" NOTIFICATIONS_ENABLED=1 bash -
   source \"$T/nr.func\"
   _notify 'titre FR' 'corps FR' 'title EN' 'body EN' normal
 " 2>/dev/null || true
-grep -q 'titre FR' "$CALLS" \
-  && ok "LANG=fr picks French title" || ko "French title not picked"
+if grep -q 'titre FR' "$CALLS"; then ok "LANG=fr picks French title"; else ko "French title not picked"; fi
 
 # ── _notify_or_queue fallback: no session → queued bilingual ──
 rm -f "$T/state/pending-notification"
@@ -321,8 +370,11 @@ AUTO_UPDATE_RUN_USER_DIR="$T/rundir-empty" NOTIFICATIONS_ENABLED=1 bash -c "
   source \"$T/nr.func\"
   _notify_or_queue 'titre FR' 'corps FR' 'title EN' 'body EN' normal
 " 2>/dev/null || true
-[[ -f "$T/state/pending-notification" ]] \
-  && ok "headless notify → queued for next login" || ko "headless notify not queued"
+if [[ -f "$T/state/pending-notification" ]]; then
+  ok "headless notify → queued for next login"
+else
+  ko "headless notify not queued"
+fi
 
 # Neither an active session nor a writable queue: _notify_or_queue must
 # report failure so _fail/note_once do not mark it as delivered.
@@ -337,8 +389,7 @@ if AUTO_UPDATE_RUN_USER_DIR="$T/rundir-empty" NOTIFICATIONS_ENABLED=1 bash -c "
 else
   NQRC=$?
 fi
-(( NQRC != 0 )) \
-  && ok "no session + unwritable queue → failure reported" || ko "silent notification loss"
+if (( NQRC != 0 )); then ok "no session + unwritable queue → failure reported"; else ko "silent notification loss"; fi
 
 # Partial fan-out: one session notified, one failing -> 2, so the caller
 # keeps the pending copy instead of dropping the unreachable user.
@@ -356,8 +407,11 @@ if AUTO_UPDATE_RUN_USER_DIR="$T/rundir-mixed" NOTIFICATIONS_ENABLED=1 bash -c "
 else
   MIXRC=$?
 fi
-(( MIXRC == 2 )) \
-  && ok "partial fan-out → queued for unreachable users (rc=2)" || ko "partial fan-out reported rc=$MIXRC"
+if (( MIXRC == 2 )); then
+  ok "partial fan-out → queued for unreachable users (rc=2)"
+else
+  ko "partial fan-out reported rc=$MIXRC"
+fi
 
 # ── pending delivery dedup (user service path) ──
 export HOME="$T/home" XDG_STATE_HOME="$T/home/.local/state"
@@ -377,11 +431,14 @@ EOF
 chmod +x "$T/fakebin/notify-send"
 : > "$CALLS"
 bash -c "$DELIVER" 2>/dev/null || true
-grep -q 'NOTIFY-SEND' "$CALLS" \
-  && ok "pending notification delivered at login" || ko "pending delivery failed"
+if grep -q 'NOTIFY-SEND' "$CALLS"; then
+  ok "pending notification delivered at login"
+else
+  ko "pending delivery failed"
+fi
 : > "$CALLS"
 bash -c "$DELIVER" 2>/dev/null || true
-[[ ! -s "$CALLS" ]] && ok "delivered notification not repeated (id dedup)" || ko "pending delivered twice"
+if [[ ! -s "$CALLS" ]]; then ok "delivered notification not repeated (id dedup)"; else ko "pending delivered twice"; fi
 
 # ── stale delivery carries the event date (no "just happened" confusion) ──
 rm -f "$T/home/.local/state/nixos-auto-update/last-notification"
@@ -394,8 +451,11 @@ AUTO_UPDATE_RUN_USER_DIR="$T/rundir-empty" NOTIFICATIONS_ENABLED=1 bash -c "
 touch -d '3 hours ago' "$T/state/pending-notification"
 : > "$CALLS"
 bash -c "$DELIVER" 2>/dev/null || true
-grep -q 'NOTIFY-SEND' "$CALLS" && grep -qE 'événement du [0-9]{4}|event of [0-9]{4}' "$CALLS" \
-  && ok "stale delivery annotates the event date" || ko "stale delivery not annotated"
+if grep -q 'NOTIFY-SEND' "$CALLS" && grep -qE 'événement du [0-9]{4}|event of [0-9]{4}' "$CALLS"; then
+  ok "stale delivery annotates the event date"
+else
+  ko "stale delivery not annotated"
+fi
 rm -f "$T/home/.local/state/nixos-auto-update/last-notification"
 AUTO_UPDATE_RUN_USER_DIR="$T/rundir-empty" NOTIFICATIONS_ENABLED=1 bash -c "
   $BASE_PRELUDE
@@ -405,10 +465,14 @@ AUTO_UPDATE_RUN_USER_DIR="$T/rundir-empty" NOTIFICATIONS_ENABLED=1 bash -c "
 " 2>/dev/null || true
 : > "$CALLS"
 bash -c "$DELIVER" 2>/dev/null || true
-grep -q 'NOTIFY-SEND' "$CALLS" && ! grep -qE 'événement du|event of' "$CALLS" \
-  && ok "fresh delivery has no event-date annotation" || ko "fresh delivery wrongly annotated"
+if grep -q 'NOTIFY-SEND' "$CALLS" && ! grep -qE 'événement du|event of' "$CALLS"; then
+  ok "fresh delivery has no event-date annotation"
+else
+  ko "fresh delivery wrongly annotated"
+fi
 
 # ── _prefix_lines + _filter_git_progress (uniform log rendering) ──
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 PREFIX_PRE='
 source "'"$T/output-render.func"'"
 _status() { printf "STATUS[%s]: %s\n" "$1" "$2" >> "'"$CALLS"'"; }
@@ -418,20 +482,26 @@ INTERACTIVE_OUTPUT=0
 printf 'plain\n\033[1;31mred\033[0m\nmixed \033[36mcyan\033[0m end\nend\rof\n' \
   | bash -c "$PREFIX_PRE
 _prefix_lines INFO" 2>/dev/null || true
-grep -q 'STATUS\[INFO\]: plain' "$CALLS" \
+if grep -q 'STATUS\[INFO\]: plain' "$CALLS" \
   && grep -q 'STATUS\[INFO\]: red$' "$CALLS" \
   && grep -q 'STATUS\[INFO\]: mixed cyan end' "$CALLS" \
   && grep -q 'STATUS\[INFO\]: endof' "$CALLS" \
   && ! grep -q "$(printf '\033')" "$CALLS" \
-  && ! grep -q "$(printf '\r')" "$CALLS" \
-  && ok "prefix_lines: [INFO] prefix, ANSI + CR stripped" || ko "prefix_lines broken"
+  && ! grep -q "$(printf '\r')" "$CALLS"; then
+  ok "prefix_lines: [INFO] prefix, ANSI + CR stripped"
+else
+  ko "prefix_lines broken"
+fi
 : > "$CALLS"
 printf '%s\n' 'remote: Enumerating objects: 10, done.' 'Receiving objects:  50% (5/10)' 'remote: useful warning' 'Update completed.' \
   | bash -c "$PREFIX_PRE
 _filter_git_progress" > "$T/filter.out" 2>/dev/null || true
-grep -q 'useful warning' "$T/filter.out" && grep -q 'Update completed' "$T/filter.out" \
-  && ! grep -q 'Enumerating\|50% (5/10)' "$T/filter.out" \
-  && ok "git progress filter drops counters, keeps useful output" || ko "git progress filter broken"
+if grep -q 'useful warning' "$T/filter.out" && grep -q 'Update completed' "$T/filter.out" \
+  && ! grep -q 'Enumerating\|50% (5/10)' "$T/filter.out"; then
+  ok "git progress filter drops counters, keeps useful output"
+else
+  ko "git progress filter broken"
+fi
 
 # ── note_once dedup + arg order (generation spam guard) ──
 run_note(){
@@ -448,19 +518,29 @@ run_note(){
 }
 
 run_note "" "/sys-A"
-grep -q 'NOTIFY: titre FR corps FR title EN body EN normal' "$CALLS" \
-  && [[ "$(cat "$T/nstate")" == "/sys-A" ]] \
-  && ok "first sight → notify (texts first, urgency last) + state stored" || ko "first sight failed"
+if grep -q 'NOTIFY: titre FR corps FR title EN body EN normal' "$CALLS" \
+  && [[ "$(cat "$T/nstate")" == "/sys-A" ]]; then
+  ok "first sight → notify (texts first, urgency last) + state stored"
+else
+  ko "first sight failed"
+fi
 
 run_note "/sys-A" "/sys-A"
-! grep -q 'NOTIFY' "$CALLS" && grep -q 'already notified, silent' "$T/note.out" \
-  && ok "unchanged generation → silent, journal only" || ko "spam on unchanged generation"
+if ! grep -q 'NOTIFY' "$CALLS" && grep -q 'already notified, silent' "$T/note.out"; then
+  ok "unchanged generation → silent, journal only"
+else
+  ko "spam on unchanged generation"
+fi
 
 run_note "/sys-A" "/sys-B"
-grep -q 'NOTIFY' "$CALLS" && [[ "$(cat "$T/nstate")" == "/sys-B" ]] \
-  && ok "new generation → notify + state updated" || ko "new generation not notified"
+if grep -q 'NOTIFY' "$CALLS" && [[ "$(cat "$T/nstate")" == "/sys-B" ]]; then
+  ok "new generation → notify + state updated"
+else
+  ko "new generation not notified"
+fi
 
 # ── _notify_failure paths ──
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 FAIL_PRE='
 source "'"$T/errors.func"'"
 source "'"$T/nu.func"'"
@@ -478,29 +558,38 @@ rm -f "$T/state/pending-notification"
 : > "$CALLS"
 LANG=C AUTO_UPDATE_RUN_USER_DIR="$T/rundir-user" bash -c "$FAIL_PRE
 _notify_failure" 2>/dev/null || true
-grep -q 'RUNUSER:.*Rebuild failed' "$CALLS" \
-  && ok "failure with session → immediate bilingual notify (catalogue)" || ko "failure notify broken"
+if grep -q 'RUNUSER:.*Rebuild failed' "$CALLS"; then
+  ok "failure with session → immediate bilingual notify (catalogue)"
+else
+  ko "failure notify broken"
+fi
 
 printf 'failed|2026-01-01T00:00:00|rebuild-boot|notified' > "$T/state/last-rebuild-status"
 : > "$CALLS"
 AUTO_UPDATE_RUN_USER_DIR="$T/rundir-user" bash -c "$FAIL_PRE
 _notify_failure" 2>/dev/null
-[[ ! -s "$CALLS" ]] && ok "already-notified failure → silent" || ko "already-notified failure re-notified"
+if [[ ! -s "$CALLS" ]]; then ok "already-notified failure → silent"; else ko "already-notified failure re-notified"; fi
 
 printf 'failed|2026-01-01T00:00:00|rebuild-boot|pending' > "$T/state/last-rebuild-status"
 rm -f "$T/state/pending-notification"
 : > "$CALLS"
 AUTO_UPDATE_RUN_USER_DIR="$T/rundir-empty" bash -c "$FAIL_PRE
 _notify_failure" 2>/dev/null
-[[ -f "$T/state/pending-notification" ]] \
-  && ok "headless failure → queued" || ko "headless failure not queued"
+if [[ -f "$T/state/pending-notification" ]]; then
+  ok "headless failure → queued"
+else
+  ko "headless failure not queued"
+fi
 
 printf 'corrupt-state-without-pipes' > "$T/state/last-rebuild-status"
 : > "$CALLS"
 LANG=C AUTO_UPDATE_RUN_USER_DIR="$T/rundir-user" bash -c "$FAIL_PRE
 _notify_failure" 2>/dev/null || true
-grep -q 'RUNUSER:.*Inconsistent state' "$CALLS" \
-  && ok "corrupt state → state-error notification" || ko "corrupt state not reported"
+if grep -q 'RUNUSER:.*Inconsistent state' "$CALLS"; then
+  ok "corrupt state → state-error notification"
+else
+  ko "corrupt state not reported"
+fi
 
 # ── click-to-open: failure notice → transient user unit → xdg-open the log ──
 # The waiter body runs with absolute store paths (a transient unit has no
@@ -536,18 +625,24 @@ run_open_log_waiter(){
   fi
 }
 run_open_log_waiter default 0
-(( OLRC == 0 )) && grep -q 'CLICK-NOTIFY:' "$CALLS" \
-  && grep -q 'XDG-OPEN: /var/log/nixos-auto-update.log' "$CALLS" \
-  && ok "click on the failure notice → xdg-open the log" \
-  || ko "click did not open the log (rc=$OLRC): $(tr '\n' ' ' < "$CALLS")"
+if (( OLRC == 0 )) && grep -q 'CLICK-NOTIFY:' "$CALLS" \
+  && grep -q 'XDG-OPEN: /var/log/nixos-auto-update.log' "$CALLS"; then
+  ok "click on the failure notice → xdg-open the log"
+else
+  ko "click did not open the log (rc=$OLRC): $(tr '\n' ' ' < "$CALLS")"
+fi
 run_open_log_waiter "" 0
-(( OLRC == 0 )) && grep -q 'CLICK-NOTIFY:' "$CALLS" && ! grep -q 'XDG-OPEN' "$CALLS" \
-  && ok "dismissed failure notice → no editor, quiet exit" \
-  || ko "dismiss mishandled (rc=$OLRC): $(tr '\n' ' ' < "$CALLS")"
+if (( OLRC == 0 )) && grep -q 'CLICK-NOTIFY:' "$CALLS" && ! grep -q 'XDG-OPEN' "$CALLS"; then
+  ok "dismissed failure notice → no editor, quiet exit"
+else
+  ko "dismiss mishandled (rc=$OLRC): $(tr '\n' ' ' < "$CALLS")"
+fi
 run_open_log_waiter "" 1
-(( OLRC != 0 )) && ! grep -q 'XDG-OPEN' "$CALLS" \
-  && ok "notify-send failure → waiter reports non-zero" \
-  || ko "waiter masked a notify-send failure (rc=$OLRC)"
+if (( OLRC != 0 )) && ! grep -q 'XDG-OPEN' "$CALLS"; then
+  ok "notify-send failure → waiter reports non-zero"
+else
+  ko "waiter masked a notify-send failure (rc=$OLRC)"
+fi
 
 # _notify_failure must route the notice through the waiter unit; the runuser
 # stub only records the call, so no real systemd-run ever runs here.
@@ -556,12 +651,14 @@ rm -f "$T/state/pending-notification"
 : > "$CALLS"
 LANG=C AUTO_UPDATE_RUN_USER_DIR="$T/rundir-user" bash -c "$FAIL_PRE
 _notify_failure" 2>/dev/null || true
-grep -q 'RUNUSER:.*systemd-run --user' "$CALLS" \
+if grep -q 'RUNUSER:.*systemd-run --user' "$CALLS" \
   && grep -q -- '--setenv=AU_TITLE=' "$CALLS" \
   && grep -q -- '--setenv=AU_LOG_FILE=' "$CALLS" \
-  && grep -q -- '--setenv=AU_ACTION_LABEL=Open log' "$CALLS" \
-  && ok "failure notice → transient user unit carrying the click action" \
-  || ko "open-log waiter not spawned: $(tr '\n' ' ' < "$CALLS")"
+  && grep -q -- '--setenv=AU_ACTION_LABEL=Open log' "$CALLS"; then
+  ok "failure notice → transient user unit carrying the click action"
+else
+  ko "open-log waiter not spawned: $(tr '\n' ' ' < "$CALLS")"
+fi
 
 # Scope guard: only failures get the click target (success notices keep the
 # plain, non-blocking delivery).
@@ -613,11 +710,14 @@ run_health(){
 }
 
 run_health "sshd.service cron.service" "$T/route-good"
-(( HRc == 0 )) && ok "healthy units + route → 0" || ko "healthy case failed"
+if (( HRc == 0 )); then ok "healthy units + route → 0"; else ko "healthy case failed"; fi
 
 run_health "sshd.service" "$T/route-good"
-(( HRc != 0 )) && grep -q 'unhealthy unit: cron.service' "$T/health.out" \
-  && ok "down unit → 1 + logged" || ko "down unit not detected"
+if (( HRc != 0 )) && grep -q 'unhealthy unit: cron.service' "$T/health.out"; then
+  ok "down unit → 1 + logged"
+else
+  ko "down unit not detected"
+fi
 
 # A unit may become active after multi-user.target (display-manager is the
 # real case): check_health must poll within HEALTH_WAIT_TIMEOUT.
@@ -630,11 +730,14 @@ if ACTIVE_UNITS="" ACTIVE_AFTER="$T/active-count" ACTIVE_AFTER_CALLS=2 \
 else
   HRc=$?
 fi
-(( HRc == 0 )) && ok "late unit → polled until active" || ko "late unit not polled"
+if (( HRc == 0 )); then ok "late unit → polled until active"; else ko "late unit not polled"; fi
 
 run_health "sshd.service cron.service" "$T/route-bad"
-(( HRc != 0 )) && grep -q 'no default IPv4 route' "$T/health.out" \
-  && ok "missing route → 1 + logged" || ko "missing route not detected"
+if (( HRc != 0 )) && grep -q 'no default IPv4 route' "$T/health.out"; then
+  ok "missing route → 1 + logged"
+else
+  ko "missing route not detected"
+fi
 
 # The route may appear just after multi-user.target (NetworkManager is
 # async): poll within the same settle budget instead of requiring
@@ -650,19 +753,28 @@ else
   HRc=$?
 fi
 wait "$route_pid" || true
-(( HRc == 0 )) && ok "late default route → polled until present" || ko "late route not polled"
+if (( HRc == 0 )); then ok "late default route → polled until present"; else ko "late route not polled"; fi
 
 run_health "sshd.service cron.service" "$T/route-good" "● foo.service loaded failed failed Foo"
-(( HRc != 0 )) && grep -q 'failed unit: foo.service' "$T/health.out" \
-  && ok "failed unit → 1 + logged" || ko "failed unit not detected"
+if (( HRc != 0 )) && grep -q 'failed unit: foo.service' "$T/health.out"; then
+  ok "failed unit → 1 + logged"
+else
+  ko "failed unit not detected"
+fi
 
 run_health "sshd.service cron.service" "$T/route-good" "● foo.service loaded failed failed Foo" "foo.service"
-(( HRc == 0 )) && [[ ! -s "$T/health.out" ]] \
-  && ok "ignored failed unit → 0" || ko "failedUnitsIgnore not honoured"
+if (( HRc == 0 )) && [[ ! -s "$T/health.out" ]]; then
+  ok "ignored failed unit → 0"
+else
+  ko "failedUnitsIgnore not honoured"
+fi
 
 run_health "sshd.service cron.service" "$T/route-good" "● bar.service loaded failed failed Bar" "foo.service"
-(( HRc != 0 )) && grep -q 'failed unit: bar.service' "$T/health.out" \
-  && ok "non-ignored failed unit still fails" || ko "ignore list masked another failure"
+if (( HRc != 0 )) && grep -q 'failed unit: bar.service' "$T/health.out"; then
+  ok "non-ignored failed unit still fails"
+else
+  ko "ignore list masked another failure"
+fi
 
 # ── _validate_staged_boot (phase validating) ──
 setup_vstate(){
@@ -700,16 +812,22 @@ run_validate(){
 setup_vstate no-staged
 : > "$VDIR/calls"
 run_validate "$T/health.resolved" 0
-(( VRC == 0 )) && grep -q 'nothing to validate' "$VDIR/calls" \
-  && ok "no staged file → silent 0" || ko "no-staged path broken"
+if (( VRC == 0 )) && grep -q 'nothing to validate' "$VDIR/calls"; then
+  ok "no staged file → silent 0"
+else
+  ko "no-staged path broken"
+fi
 
 setup_vstate mismatch
 echo "/nix/store/aaa-system" > "$VDIR/staged"
 ln -sfn /nix/store/bbb-system "$VDIR/booted"
 : > "$VDIR/calls"
 run_validate "$T/health.resolved" 0
-(( VRC == 0 )) && grep -q 'not the staged' "$VDIR/calls" \
-  && ok "booted != staged → silent 0" || ko "mismatch path broken"
+if (( VRC == 0 )) && grep -q 'not the staged' "$VDIR/calls"; then
+  ok "booted != staged → silent 0"
+else
+  ko "mismatch path broken"
+fi
 
 setup_vstate healthy
 echo "/nix/store/aaa-system" > "$VDIR/staged"
@@ -717,9 +835,12 @@ echo stale > "$VDIR/pending"
 ln -sfn /nix/store/aaa-system "$VDIR/booted"
 : > "$VDIR/calls"
 run_validate "$T/health.resolved" 0
-(( VRC == 0 )) && [[ ! -f "$VDIR/staged" && ! -f "$VDIR/pending" ]] \
-  && grep -q 'STATE: ok|' "$VDIR/calls" && grep -q 'adopted' "$VDIR/calls" \
-  && ok "healthy staged boot → adopted, state ok, pending cleared" || ko "healthy path broken"
+if (( VRC == 0 )) && [[ ! -f "$VDIR/staged" && ! -f "$VDIR/pending" ]] \
+  && grep -q 'STATE: ok|' "$VDIR/calls" && grep -q 'adopted' "$VDIR/calls"; then
+  ok "healthy staged boot → adopted, state ok, pending cleared"
+else
+  ko "healthy path broken"
+fi
 
 setup_vstate sick
 echo "/nix/store/aaa-system" > "$VDIR/staged"
@@ -727,9 +848,12 @@ echo "src lock" > "$VDIR/last-ok"
 ln -sfn /nix/store/aaa-system "$VDIR/booted"
 : > "$VDIR/calls"
 run_validate "$T/health.resolved" 1
-(( VRC != 0 )) && [[ -f "$VDIR/inhibited" && ! -f "$VDIR/last-ok" ]] \
-  && grep -q 'NOTIFY' "$VDIR/calls" && ! grep -q 'SWITCH' "$VDIR/calls" \
-  && ok "sick staged boot → inhibited, last-ok cleared, no auto-rollback by default" || ko "sick path broken"
+if (( VRC != 0 )) && [[ -f "$VDIR/inhibited" && ! -f "$VDIR/last-ok" ]] \
+  && grep -q 'NOTIFY' "$VDIR/calls" && ! grep -q 'SWITCH' "$VDIR/calls"; then
+  ok "sick staged boot → inhibited, last-ok cleared, no auto-rollback by default"
+else
+  ko "sick path broken"
+fi
 
 setup_vstate sick-rb
 echo "/nix/store/aaa-system" > "$VDIR/staged"
@@ -737,10 +861,13 @@ echo "/nix/store/old-healthy-system" > "$VDIR/previous"
 ln -sfn /nix/store/aaa-system "$VDIR/booted"
 : > "$VDIR/calls"
 run_validate "$T/health.true" 1
-(( VRC != 0 )) && grep -q 'SWITCH: /nix/store/old-healthy-system' "$VDIR/calls" \
+if (( VRC != 0 )) && grep -q 'SWITCH: /nix/store/old-healthy-system' "$VDIR/calls" \
   && [[ -f "$VDIR/rolled-back" && -f "$VDIR/inhibited" ]] \
-  && ! grep -q 'SYSTEMCTL' "$VDIR/calls" \
-  && ok "sick + autoRollback → previous restored (one-shot, inhibit kept)" || ko "rollback path broken"
+  && ! grep -q 'SYSTEMCTL' "$VDIR/calls"; then
+  ok "sick + autoRollback → previous restored (one-shot, inhibit kept)"
+else
+  ko "rollback path broken"
+fi
 
 setup_vstate sick-rb-reboot
 echo "/nix/store/aaa-system" > "$VDIR/staged"
@@ -748,10 +875,13 @@ echo "/nix/store/old-healthy-system" > "$VDIR/previous"
 ln -sfn /nix/store/aaa-system "$VDIR/booted"
 : > "$VDIR/calls"
 run_validate "$T/health.rb" 1
-(( VRC != 0 )) && grep -q 'SWITCH: /nix/store/old-healthy-system' "$VDIR/calls" \
+if (( VRC != 0 )) && grep -q 'SWITCH: /nix/store/old-healthy-system' "$VDIR/calls" \
   && grep -q 'SYSTEMCTL: reboot' "$VDIR/calls" \
-  && [[ -f "$VDIR/rolled-back" && -f "$VDIR/inhibited" ]] \
-  && ok "sick + autoRollback + allowReboot → restored + reboot" || ko "rollback+reboot path broken"
+  && [[ -f "$VDIR/rolled-back" && -f "$VDIR/inhibited" ]]; then
+  ok "sick + autoRollback + allowReboot → restored + reboot"
+else
+  ko "rollback+reboot path broken"
+fi
 
 # ── _notify_reboot_waiter (interactive reboot notice) ──
 # runuser stub: drop the `-u <uid> --` prefix, exec the rest (real env
@@ -783,14 +913,23 @@ run_waiter(){
   fi
 }
 run_waiter cancel 0
-(( WRC == 0 )) && [[ -f "$T/waiter-marker" ]] \
-  && ok "click cancel button → cancel marker created" || ko "click did not create the marker"
+if (( WRC == 0 )) && [[ -f "$T/waiter-marker" ]]; then
+  ok "click cancel button → cancel marker created"
+else
+  ko "click did not create the marker"
+fi
 run_waiter "" 0
-(( WRC == 0 )) && [[ ! -f "$T/waiter-marker" ]] \
-  && ok "dismissed notice → no marker, waiter stays green" || ko "dismiss wrongly handled"
+if (( WRC == 0 )) && [[ ! -f "$T/waiter-marker" ]]; then
+  ok "dismissed notice → no marker, waiter stays green"
+else
+  ko "dismiss wrongly handled"
+fi
 run_waiter "" 1
-(( WRC != 0 )) && [[ ! -f "$T/waiter-marker" ]] \
-  && ok "failing notify-send → no marker, waiter reports failure" || ko "backend failure wrongly handled"
+if (( WRC != 0 )) && [[ ! -f "$T/waiter-marker" ]]; then
+  ok "failing notify-send → no marker, waiter reports failure"
+else
+  ko "backend failure wrongly handled"
+fi
 
 # ── _notify_reboot_with_actions (dedup signal for the deadline notice) ──
 # Return 0 => at least one session got the interactive notice, so the
@@ -813,39 +952,54 @@ run_reboot_fanout(){
   sleep 0.2
 }
 run_reboot_fanout "$T/rundir-user" 1
-(( FRC == 0 )) && [[ -s "$T/fanout-pids" ]] \
-  && ok "live session → interactive notice claimed (no actionless duplicate)" \
-  || ko "interactive fan-out did not claim the session"
+if (( FRC == 0 )) && [[ -s "$T/fanout-pids" ]]; then
+  ok "live session → interactive notice claimed (no actionless duplicate)"
+else
+  ko "interactive fan-out did not claim the session"
+fi
 run_reboot_fanout "$T/rundir-empty" 1
-(( FRC == 1 )) \
-  && ok "headless → caller falls back to the queue-able notice" \
-  || ko "headless fan-out must request the fallback"
+if (( FRC == 1 )); then
+  ok "headless → caller falls back to the queue-able notice"
+else
+  ko "headless fan-out must request the fallback"
+fi
 run_reboot_fanout "$T/rundir-gdm" 1
-(( FRC == 1 )) \
-  && ok "gdm-only → caller falls back (greeter is not a session)" \
-  || ko "gdm greeter wrongly counted as a session"
+if (( FRC == 1 )); then
+  ok "gdm-only → caller falls back (greeter is not a session)"
+else
+  ko "gdm greeter wrongly counted as a session"
+fi
 run_reboot_fanout "$T/rundir-user" 0
-(( FRC == 1 )) \
-  && ok "notify disabled → no interactive notice, fallback no-ops" \
-  || ko "interactive fan-out ignored NOTIFICATIONS_ENABLED"
+if (( FRC == 1 )); then
+  ok "notify disabled → no interactive notice, fallback no-ops"
+else
+  ko "interactive fan-out ignored NOTIFICATIONS_ENABLED"
+fi
 WAIT_RC=1 run_reboot_fanout "$T/rundir-user" 1
-(( FRC == 1 )) \
-  && ok "failing interactive delivery → caller falls back" \
-  || ko "interactive delivery failure did not request fallback"
+if (( FRC == 1 )); then
+  ok "failing interactive delivery → caller falls back"
+else
+  ko "interactive delivery failure did not request fallback"
+fi
 
 # ── sleep/lid inhibitor acquire/release (transaction.nix, fail-open) ──
-grep -q '_acquire_sleep_inhibitor' "$REPO/configurations/modules/misc/auto-update/services.nix" \
+if grep -q '_acquire_sleep_inhibitor' "$REPO/configurations/modules/misc/auto-update/services.nix" \
   && ! grep -q '_release_sleep_inhibitor' "$REPO/configurations/modules/misc/auto-update/services.nix" \
-  && grep -q 'inhibitSleep' "$REPO/configurations/modules/misc/auto-update/default.nix" \
-  && ok "sleep/lid inhibitor wired: acquired for the whole run, no early release in services.nix" \
-  || ko "sleep/lid inhibitor wiring missing (or early release came back)"
+  && grep -q 'inhibitSleep' "$REPO/configurations/modules/misc/auto-update/default.nix"; then
+  ok "sleep/lid inhibitor wired: acquired for the whole run, no early release in services.nix"
+else
+  ko "sleep/lid inhibitor wiring missing (or early release came back)"
+fi
 fragment transaction.nix transaction > "$T/transaction.func"
 sed -i "s|''\${|\${|g" "$T/transaction.func"
-grep -q '^[ \t]*_acquire_sleep_inhibitor() {' "$T/transaction.func" \
+if grep -q '^[ \t]*_acquire_sleep_inhibitor() {' "$T/transaction.func" \
   && grep -q '^[ \t]*_release_sleep_inhibitor() {' "$T/transaction.func" \
   && grep -A5 '^[ \t]*_cleanup() {' "$T/transaction.func" | grep -q '_release_sleep_inhibitor' \
-  && ! grep -Eq '\$\{(cfg|repo|lib)\.' "$T/transaction.func" \
-  && ok "sleep-inhibitor functions extracted intact (cleanup releases on every exit)" || ko "sleep-inhibitor extraction broken"
+  && ! grep -Eq '\$\{(cfg|repo|lib)\.' "$T/transaction.func"; then
+  ok "sleep-inhibitor functions extracted intact (cleanup releases on every exit)"
+else
+  ko "sleep-inhibitor extraction broken"
+fi
 
 # Stub tier: systemd-inhibit dispatches on the probe command (last arg);
 # the holder execs `sleep infinity` through the sleep stub (infinity is
@@ -885,6 +1039,7 @@ run_inhibit(){
 }
 
 : > "$CALLS"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 run_inhibit 0 '
 _acquire_sleep_inhibitor
 # The holder is backgrounded: let it get scheduled (log its start) before
@@ -900,40 +1055,47 @@ _release_sleep_inhibitor
 echo "PID-AFTER=$SLEEP_INHIBITOR_PID"
 if kill -0 "$HOLDER" 2>/dev/null; then echo HOLDER-STILL-ALIVE; else echo HOLDER-REAPED; fi
 '
-(( IRC == 0 )) \
+if (( IRC == 0 )) \
   && grep -q 'HOLDER-ALIVE' "$T/inhibit.out" \
   && grep -q 'HOLDER-REAPED' "$T/inhibit.out" \
   && grep -q 'PID-AFTER=$' "$T/inhibit.out" \
   && [[ "$(grep -c '^INHIBIT:.*--what=sleep:handle-lid-switch.*--mode=block' "$CALLS" || true)" == 2 ]] \
   && grep -q 'SLEEP2: infinity' "$CALLS" \
   && grep -q 'STATUS: INFO Suspend/hibernate and lid-switch inhibited' "$CALLS" \
-  && grep -q 'STATUS: INFO Suspend/hibernate and lid-switch inhibition released' "$CALLS" \
-  && ok "acquire holds a live holder, release kills + clears (block sleep + lid-switch)" \
-  || ko "acquire/release broken (rc=$IRC): $(cat "$T/inhibit.out") // $(cat "$CALLS")"
+  && grep -q 'STATUS: INFO Suspend/hibernate and lid-switch inhibition released' "$CALLS"; then
+  ok "acquire holds a live holder, release kills + clears (block sleep + lid-switch)"
+else
+  ko "acquire/release broken (rc=$IRC): $(cat "$T/inhibit.out") // $(cat "$CALLS")"
+fi
 
 : > "$CALLS"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 run_inhibit 1 '
 _acquire_sleep_inhibitor
 echo "PID=$SLEEP_INHIBITOR_PID"
 '
-(( IRC == 0 )) \
+if (( IRC == 0 )) \
   && grep -q 'PID=$' "$T/inhibit.out" \
   && grep -q 'STATUS: WARNING Unable to inhibit suspend/hibernate and lid-switch' "$CALLS" \
   && [[ "$(grep -c '^INHIBIT:' "$CALLS" || true)" == 1 ]] \
-  && ! grep -q 'SLEEP2:' "$CALLS" \
-  && ok "probe refused → WARNING, empty PID, rc 0 (fail-open, no holder)" \
-  || ko "fail-open broken (rc=$IRC): $(cat "$T/inhibit.out") // $(cat "$CALLS")"
+  && ! grep -q 'SLEEP2:' "$CALLS"; then
+  ok "probe refused → WARNING, empty PID, rc 0 (fail-open, no holder)"
+else
+  ko "fail-open broken (rc=$IRC): $(cat "$T/inhibit.out") // $(cat "$CALLS")"
+fi
 
 : > "$CALLS"
 run_inhibit 0 '
 _release_sleep_inhibitor
 echo RELEASE-RC-OK
 '
-(( IRC == 0 )) \
+if (( IRC == 0 )) \
   && grep -q 'RELEASE-RC-OK' "$T/inhibit.out" \
-  && [[ ! -s "$CALLS" ]] \
-  && ok "release with no holder → silent no-op" \
-  || ko "empty release not silent (rc=$IRC): $(cat "$T/inhibit.out") // $(cat "$CALLS")"
+  && [[ ! -s "$CALLS" ]]; then
+  ok "release with no holder → silent no-op"
+else
+  ko "empty release not silent (rc=$IRC): $(cat "$T/inhibit.out") // $(cat "$CALLS")"
+fi
 
 : > "$CALLS"
 run_inhibit 0 '
@@ -942,11 +1104,13 @@ _release_sleep_inhibitor
 _release_sleep_inhibitor
 echo DOUBLE-DONE
 '
-(( IRC == 0 )) \
+if (( IRC == 0 )) \
   && grep -q 'DOUBLE-DONE' "$T/inhibit.out" \
-  && [[ "$(grep -c 'inhibition released' "$CALLS" || true)" == 1 ]] \
-  && ok "double release → single release log, still green" \
-  || ko "double release broken (rc=$IRC): $(cat "$T/inhibit.out") // $(cat "$CALLS")"
+  && [[ "$(grep -c 'inhibition released' "$CALLS" || true)" == 1 ]]; then
+  ok "double release → single release log, still green"
+else
+  ko "double release broken (rc=$IRC): $(cat "$T/inhibit.out") // $(cat "$CALLS")"
+fi
 
 echo "--- $pass passed, $fail failed ---"
 (( fail == 0 ))

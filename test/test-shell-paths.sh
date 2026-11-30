@@ -12,7 +12,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib-fragments.sh
+# shellcheck source=test/lib-fragments.sh
 source "$REPO/test/lib-fragments.sh"
 AUDIR="$REPO/configurations/modules/misc/auto-update"
 SVCNIX="$AUDIR/services.nix"

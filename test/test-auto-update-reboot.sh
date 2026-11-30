@@ -6,7 +6,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib-fragments.sh
+# shellcheck source=test/lib-fragments.sh
 source "$REPO/test/lib-fragments.sh"
 T=/tmp/opencode/reboot-test
 rm -rf "$T"; mkdir -p "$T"
@@ -16,16 +16,22 @@ ok(){ pass=$((pass+1)); echo "PASS: $*"; }
 ko(){ fail=$((fail+1)); echo "FAIL: $*" >&2; }
 
 fragment services.nix reboot-countdown > "$T/reboot.func"
-grep -q '_await_reboot_window() {' "$T/reboot.func" \
-  && ok "reboot-countdown extracted intact" || ko "reboot-countdown extraction broken"
+if grep -q '_await_reboot_window() {' "$T/reboot.func"; then
+  ok "reboot-countdown extracted intact"
+else
+  ko "reboot-countdown extraction broken"
+fi
 
 # ── _needs_reboot: boot-critical files, including initrd ──
 fragment services.nix reboot-needed > "$T/need.func"
 # Fragments carry Nix `''${...}` escapes (the reboot-pending override):
 # resolve them to plain bash ${...} before sourcing.
 sed -i "s|''\${|\${|g" "$T/need.func"
-grep -q '_needs_reboot() {' "$T/need.func" \
-  && ok "reboot-needed extracted intact" || ko "reboot-needed extraction broken"
+if grep -q '_needs_reboot() {' "$T/need.func"; then
+  ok "reboot-needed extracted intact"
+else
+  ko "reboot-needed extraction broken"
+fi
 
 run_need(){
   local mut="$1" want="$2" desc="$3"
@@ -82,19 +88,26 @@ run_pending "missing profile dir -> nothing owed (safe)" 1 nodir
 
 # ── wiring: the unchanged-source path must be able to retry a pending reboot ──
 fragment services.nix main-flow > "$T/main.func"
-grep -q '_reboot_pending; then' "$T/main.func" \
+if grep -q '_reboot_pending; then' "$T/main.func" \
   && grep -q 'rescheduling the automatic reboot countdown' "$T/main.func" \
-  && grep -q 'was declined earlier; not rescheduling' "$T/main.func" \
-  && ok "main-flow retries a pending reboot on the skip path, honouring a refusal" \
-  || ko "skip-path reboot retry wiring missing"
-grep -q 'rm -f -- "$REBOOT_CANCELLED_FILE"' "$T/main.func" \
-  && ok "stale reboot refusal is dropped when nothing is pending" \
-  || ko "refusal cleanup missing"
+  && grep -q 'was declined earlier; not rescheduling' "$T/main.func"; then
+  ok "main-flow retries a pending reboot on the skip path, honouring a refusal"
+else
+  ko "skip-path reboot retry wiring missing"
+fi
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
+if grep -q 'rm -f -- "$REBOOT_CANCELLED_FILE"' "$T/main.func"; then
+  ok "stale reboot refusal is dropped when nothing is pending"
+else
+  ko "refusal cleanup missing"
+fi
 fragment transaction.nix transaction > "$T/txn.func"
-grep -q 'TRANSACTION_ACTIVE:-0' "$T/txn.func" \
-  && grep -q 'no update transaction in flight; stopping cleanly' "$T/txn.func" \
-  && ok "TERM/HUP/INT with no transaction exits cleanly (no bogus boot-recovery)" \
-  || ko "clean-interrupt guard missing in transaction.nix"
+if grep -q 'TRANSACTION_ACTIVE:-0' "$T/txn.func" \
+  && grep -q 'no update transaction in flight; stopping cleanly' "$T/txn.func"; then
+  ok "TERM/HUP/INT with no transaction exits cleanly (no bogus boot-recovery)"
+else
+  ko "clean-interrupt guard missing in transaction.nix"
+fi
 
 # run_case <delay> <precreate:0|fresh|stale> <create_at_tick:0=never> <want_rc> <want_ticks> <desc>
 # CREATE_AT>0: the stubbed sleep creates the marker once ticks reach it.

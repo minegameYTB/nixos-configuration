@@ -7,7 +7,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib-fragments.sh
+# shellcheck source=test/lib-fragments.sh
 source "$REPO/test/lib-fragments.sh"
 T=/tmp/opencode/checkout-test
 rm -rf "$T"; mkdir -p "$T/fakebin"
@@ -18,6 +18,7 @@ ko(){ fail=$((fail+1)); echo "FAIL: $*" >&2; }
 
 # ── extract sync fragment, resolving Nix interpolations with test values ──
 fragment sync.nix sync > "$T/sync.raw"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${cfg.channel}|flake|g' \
     -e 's|\${channel}|flake|g' \
     -e 's|\${cfg.configuration}|testconf|g' \
@@ -27,10 +28,13 @@ sed -e 's|\${cfg.channel}|flake|g' \
     -e 's|\${toString cfg.minDiskGB}|10|g' \
     -e 's|\${toString cfg.timeouts.internetWait}|600|g' \
   "$T/sync.raw" > "$T/sync.func"
-grep -q '_sync_channel_clone() {' "$T/sync.func" && grep -q '_force_sync_mirror' "$T/sync.func" \
+if grep -q '_sync_channel_clone() {' "$T/sync.func" && grep -q '_force_sync_mirror' "$T/sync.func" \
   && grep -q -- '--no-tags' "$T/sync.func" \
-  && ! grep -Eq '\$\{(cfg|repo|lib)\.' "$T/sync.func" \
-  && ok "sync fragment extracted intact (+ --no-tags)" || ko "extraction broken"
+  && ! grep -Eq '\$\{(cfg|repo|lib)\.' "$T/sync.func"; then
+  ok "sync fragment extracted intact (+ --no-tags)"
+else
+  ko "extraction broken"
+fi
 
 # ── stubs: git ls-remote shim (rest delegated to real git), sleep ──
 REALGIT=$(command -v git)
@@ -68,6 +72,7 @@ AUTO_UPDATE_NIX_LOG_FORMAT="raw"
 EOF
   cat "$T/sync.func"
   echo '_sync_channel_clone'
+  # shellcheck disable=SC2016 # literal ${...} pattern, must not expand
   echo 'echo "FINAL-FLAKE=$FLAKE FINAL-SRC=$SRC_ID"'
 }
 
@@ -197,8 +202,11 @@ EOF
 printf '  10   2026-01-01 00:00:00\n  11   2026-01-02 00:00:00 (current)\n' > "$T/list-generations.txt"
 : > "$CALLS"
 if bash <(nvd_driver) > "$T/out-I.log" 2>&1; then
-  grep -q "NVD: diff $T/sys-old $T/sys-new" "$CALLS" \
-    && ok "nvd diff resolves previous generation, old -> new order" || ko "case I: $(cat "$CALLS") // $(cat "$T/out-I.log")"
+  if grep -q "NVD: diff $T/sys-old $T/sys-new" "$CALLS"; then
+    ok "nvd diff resolves previous generation, old -> new order"
+  else
+    ko "case I: $(cat "$CALLS") // $(cat "$T/out-I.log")"
+  fi
 else
   ko "case I rc!=0: $(cat "$T/out-I.log")"
 fi
@@ -207,8 +215,11 @@ fi
 printf '  11   2026-01-02 00:00:00 (current)\n' > "$T/list-generations.txt"
 : > "$CALLS"
 if bash <(nvd_driver) > "$T/out-J.log" 2>&1; then
-  ! grep -q "NVD:" "$CALLS" && grep -q "No previous generation" "$T/out-J.log" \
-    && ok "no previous generation -> skip without nvd" || ko "case J: $(cat "$CALLS") // $(cat "$T/out-J.log")"
+  if ! grep -q "NVD:" "$CALLS" && grep -q "No previous generation" "$T/out-J.log"; then
+    ok "no previous generation -> skip without nvd"
+  else
+    ko "case J: $(cat "$CALLS") // $(cat "$T/out-J.log")"
+  fi
 else
   ko "case J rc!=0: $(cat "$T/out-J.log")"
 fi
@@ -218,8 +229,11 @@ printf '  10   2026-01-01 00:00:00\n  11   2026-01-02 00:00:00 (current)\n' > "$
 ln -sfn "$T/sys-old" "$T/prof/system-11-link"
 : > "$CALLS"
 if bash <(nvd_driver) > "$T/out-K.log" 2>&1; then
-  ! grep -q "NVD:" "$CALLS" && grep -q "no package changes" "$T/out-K.log" \
-    && ok "identical systems -> skip without nvd" || ko "case K: $(cat "$CALLS") // $(cat "$T/out-K.log")"
+  if ! grep -q "NVD:" "$CALLS" && grep -q "no package changes" "$T/out-K.log"; then
+    ok "identical systems -> skip without nvd"
+  else
+    ko "case K: $(cat "$CALLS") // $(cat "$T/out-K.log")"
+  fi
 else
   ko "case K rc!=0: $(cat "$T/out-K.log")"
 fi

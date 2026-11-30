@@ -6,7 +6,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib-fragments.sh
+# shellcheck source=test/lib-fragments.sh
 source "$REPO/test/lib-fragments.sh"
 T=/tmp/opencode/build-retry-test
 rm -rf "$T"; mkdir -p "$T/fakebin"
@@ -17,6 +17,7 @@ ko(){ fail=$((fail+1)); echo "FAIL: $*" >&2; }
 
 # ── extract sync fragment, resolving Nix interpolations with test values ──
 fragment sync.nix sync > "$T/sync.raw"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${cfg.channel}|flake|g' \
     -e 's|\${channel}|flake|g' \
     -e 's|\${cfg.configuration}|testconf|g' \
@@ -32,15 +33,21 @@ sed -e 's|\${cfg.channel}|flake|g' \
     -e "s|''\\\${AUTO_UPDATE_GIT_URL:-\${repo.gitUrl}}|\${AUTO_UPDATE_GIT_URL}|" \
   "$T/sync.raw" > "$T/sync.func"
 sed -i "s|''\\\${|\${|g" "$T/sync.func"
-grep -q '_run_nixos_build() {' "$T/sync.func" \
-  && ! grep -Eq '\$\{(cfg|repo|lib)\.' "$T/sync.func" \
-  && ok "sync fragment extracted intact (+ build retry)" || ko "extraction broken"
+if grep -q '_run_nixos_build() {' "$T/sync.func" \
+  && ! grep -Eq '\$\{(cfg|repo|lib)\.' "$T/sync.func"; then
+  ok "sync fragment extracted intact (+ build retry)"
+else
+  ko "extraction broken"
+fi
 
 # Single-attempt variant (buildMaxAttempts=1 → no retry, no sleep).
 sed -e 's|local build_max_attempts=3|local build_max_attempts=1|' \
   "$T/sync.func" > "$T/sync.once.func"
-grep -q 'local build_max_attempts=1' "$T/sync.once.func" \
-  && ok "single-attempt variant prepared" || ko "variant prep broken"
+if grep -q 'local build_max_attempts=1' "$T/sync.once.func"; then
+  ok "single-attempt variant prepared"
+else
+  ko "variant prep broken"
+fi
 
 # ── stubs: nixos-rebuild fails $FAIL_LEFT times then succeeds; sleep logged ──
 cat > "$T/fakebin/nixos-rebuild" <<'EOF'

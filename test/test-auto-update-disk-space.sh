@@ -5,7 +5,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib-fragments.sh
+# shellcheck source=test/lib-fragments.sh
 source "$REPO/test/lib-fragments.sh"
 T=/tmp/opencode/disk-space-test
 rm -rf "$T"; mkdir -p "$T/fakebin"
@@ -16,6 +16,7 @@ ko(){ fail=$((fail+1)); echo "FAIL: $*" >&2; }
 
 # ── extract sync fragment, resolving Nix interpolations with test values ──
 fragment sync.nix sync > "$T/sync.raw"
+# shellcheck disable=SC2016 # literal ${...} pattern, must not expand
 sed -e 's|\${cfg.channel}|flake|g' \
     -e 's|\${channel}|flake|g' \
     -e 's|\${cfg.configuration}|testconf|g' \
@@ -32,10 +33,13 @@ sed -e 's|\${cfg.channel}|flake|g' \
     -e "s|''\\\${AUTO_UPDATE_GIT_URL:-\${repo.gitUrl}}|\${AUTO_UPDATE_GIT_URL}|" \
   "$T/sync.raw" > "$T/sync.func"
 sed -i "s|''\\\${|\${|g" "$T/sync.func"
-grep -q '_check_disk_space() {' "$T/sync.func" && grep -q '_check_boot_space() {' "$T/sync.func" \
+if grep -q '_check_disk_space() {' "$T/sync.func" && grep -q '_check_boot_space() {' "$T/sync.func" \
   && ! grep -Eq '\$\{(cfg|repo|lib)\.' "$T/sync.func" \
-  && ! grep -q '_fail boot-space' "$T/sync.func" \
-  && ok "sync fragment extracted intact (+ advisory boot-space check)" || ko "extraction broken"
+  && ! grep -q '_fail boot-space' "$T/sync.func"; then
+  ok "sync fragment extracted intact (+ advisory boot-space check)"
+else
+  ko "extraction broken"
+fi
 
 # ── stub df: canned Available (1K blocks) per mountpoint; DF_BOOT_KB=fail
 #    simulates an unreadable/unmounted /boot (df exits non-zero) ──
