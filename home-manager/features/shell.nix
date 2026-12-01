@@ -32,6 +32,16 @@
     enable = true;
     presets = [ "tokyo-night" ];
     settings = {
+      ### starship runs `git status` (and friends) for every prompt and kills
+      ### them after `command_timeout` ms — whose default is a very tight
+      ### 500 ms. Measured warm on this machine: nixpkgs 0.2–0.9 s,
+      ### netbsd/src ~2 s, and the *cold* first run in a big worktree (git
+      ### starting its fsmonitor--daemon + indexing, core.fsmonitor=true in
+      ### ~/.config/git/config) can take 8–35 s. Hence the warning
+      ###   [WARN] (starship::utils): Executing command ".../bin/git" timed out
+      ### 10 s covers every warm case plus most cold starts; a genuinely hung
+      ### git is still killed rather than freezing the prompt forever.
+      command_timeout = 10000;
       ### Real Nerd Font NixOS logo (U+F313, same glyph as starship's official
       ### nerd-font-symbols preset) instead of the default ❄️ emoji:
       os.symbols.NixOS = builtins.fromJSON ''"\uf313 "'';
