@@ -44,6 +44,34 @@
     '';
     interactiveShellInit = ''
       #VM_OPTS="$(echo '-smp 2 -m 4096 -spice port=3001,disable-ticketing=on -device virtio-vga -display gtk')"
+
+      ### <Tab> → interactive choice list. Plain completion only completes the
+      ### common prefix and dumps the candidates without any way to pick one;
+      ### `menu select` instead starts menu *selection* unconditionally: the
+      ### candidates are listed, the current one is highlighted (standout),
+      ### move with ↑/↓ (or Tab/Shift-Tab), Enter inserts it, Ctrl-G restores
+      ### the line as it was. compinit already ran earlier in /etc/zshrc, so
+      ### this applies from the very first completion.
+      zstyle ':completion:*' menu select
+      ### ...but the stock `^I` widget (expand-or-complete) only *lists* on
+      ### the first Tab and enters the selection on the second one — the
+      ### highlight the style promises then appears one key too late. Binding
+      ### ^I to menu-complete makes the first Tab already show the list with
+      ### the first candidate highlighted (verified against stock zsh 5.9).
+      ### Shift-Tab is `undefined-key` in this keymap → map it too, so the
+      ### highlight can also be walked backwards.
+      bindkey '^I' menu-complete
+      bindkey '^[[Z' reverse-menu-complete
+      ### ...and colour the listed candidates like `ls` (dirs blue,
+      ### executables green, ...) — this snippet is the one documented in
+      ### zshcompsys(1) under `list-colors`. LS_COLORS is exported by the
+      ### `dircolors` line /etc/zshrc only reaches *after* this block, so make
+      ### sure it exists before expanding it.
+      if [[ -z $LS_COLORS ]]; then eval "$(dircolors -b)"; fi
+      zstyle ':completion:*:default' list-colors "''${(s.:.)LS_COLORS}"
+      ### Underline the part of each candidate that goes beyond what is
+      ### already typed, so it is obvious how much a match will add.
+      zstyle ':completion:*' show-ambiguity true
     '';
     syntaxHighlighting = {
       enable = true;
