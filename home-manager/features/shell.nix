@@ -56,6 +56,14 @@
         zsh_indicator = "";
         bash_indicator = "bash ";
       };
+      ### Prompt chevron: the stock symbols are ANSI bold green / bold red,
+      ### outside the theme — swap them for tokyo-night's own green (#9ece6a)
+      ### and red (#f7768e), same on both shells. The vimcmd variants are
+      ### left alone (zsh's emacs keymap never shows them).
+      character = {
+        success_symbol = "[❯](bold #9ece6a)";
+        error_symbol = "[❯](bold #f7768e)";
+      };
       ### How long the last command took, read from --cmd-duration (starship's
       ### zsh hooks time it). Hidden below 2 s (starship's default min_time)
       ### so everyday commands leave the prompt alone; same structure as the
