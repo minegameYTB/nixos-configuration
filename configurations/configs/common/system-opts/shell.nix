@@ -62,6 +62,9 @@
       ### Case-insensitive matching: `cd A` completes to alpha/… instead of
       ### ringing the bell (case folded on both sides, always on).
       zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+      ### Exclude `/` from WORDCHARS so Alt+Backspace (backward-kill-word)
+      ### deletes one path segment at a time instead of the entire path.
+      WORDCHARS="''${WORDCHARS//\/}"
       ### Alt+Return inserts a real newline so several commands can be
       ### edited as one block (see apps.nix). menuselect has no binding for
       ### ^[^M and falls back to the main keymap, where self-insert-unmeta
