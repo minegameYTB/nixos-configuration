@@ -44,14 +44,15 @@
       ### Nix turns it into the real newline the preset's value is.
       format = "[░▒▓](#a3aed2)$os[](bg:#769ff0 fg:#a3aed2)$directory[](fg:#769ff0 bg:#394260)$git_branch$git_status[](fg:#394260 bg:#212736)$nodejs$bun$rust$golang$php[](fg:#212736 bg:#1d2230)$cmd_duration$time[ ](fg:#1d2230)\n$shell$character";
       ### Which shell the prompt belongs to: a coloured `bash` tag before
-      ### the chevron on bash's line; zsh gets an empty indicator, leaving
-      ### its prompt unchanged. The module ships disabled, and its stock
-      ### format's trailing space would leak a stray space into the zsh
-      ### prompt — hence both overrides.
+      ### the chevron on bash's line, in the preset's band blue #769ff0
+      ### (directory/git) so it reads as part of the theme; zsh gets an
+      ### empty indicator, leaving its prompt unchanged. The module ships
+      ### disabled, and its stock format's trailing space would leak a
+      ### stray space into the zsh prompt — hence both overrides.
       shell = {
         disabled = false;
         format = "[$indicator]($style)";
-        style = "fg:#ff9e64";
+        style = "fg:#769ff0";
         zsh_indicator = "";
         bash_indicator = "bash ";
       };
