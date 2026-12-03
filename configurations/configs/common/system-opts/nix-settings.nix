@@ -9,9 +9,19 @@
   ### (follows pkgsPatched). Upstream nixpkgs-flake.nix derives the flake
   ### registry and NIX_PATH (nixpkgs=flake:nixpkgs) from it. mkForce beats
   ### the auto-set outPath (plain, misses the patched tree); toString avoids
-  ### a duplicate store copy by builtins.toJSON. ISOs keep the bundled
-  ### channel (installer/cd-dvd/channel.nix, plain).
-  nixpkgs.flake.source = lib.mkForce (toString pkgs.path);
+  ### a duplicate store copy by builtins.toJSON, but it also drops the string
+  ### context, so /etc/nix/registry.json ends up with no reference to this
+  ### source: the GC frees it while the registry still points at it (nix
+  ### build nixpkgs#... fails with "No such file or directory").
+  ### appendContext puts that reference back, still without copying. ISOs
+  ### keep the bundled channel (installer/cd-dvd/channel.nix, plain).
+  nixpkgs.flake.source = lib.mkForce (
+    builtins.appendContext (toString pkgs.path) {
+      ${toString pkgs.path} = {
+        path = true;
+      };
+    }
+  );
 
   ### Nix Settings
   nix = {
