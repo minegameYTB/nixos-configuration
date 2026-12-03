@@ -23,7 +23,7 @@ Flake-based NixOS config on `nixpkgs-main` = **nixos-26.11** channel (authoritat
 - `machine.nix` — `mkMachine { hostname, profile, fs, extraModules ? [], arch ?, usePatched ? false, userOverrides ? {}, withHomeManager ? true }`. `lib/machine.nix` switches whole-system pkgs (`pkgsPatched` vs `pkgsFor`); `usePatched` is `false` everywhere (reserve mechanism).
 - `lib/default.nix` re-exports `lib/machine.nix` (`mkMachine`) + `iso/common.nix` (`mkIso`/`mkIsoConfig`).
 - `pkgs/default.nix` is the single source of truth for both the overlay's `pkgsConfig` and flake `packages`. Configs prefixed `iso-` are auto-exposed as flake packages, **x86_64-linux only**.
-- `overlay.nix` — NUR + CachyOS kernel overlay (x86_64 only) + one `(self: super: ...)` overlay exposing `pkgsUnstable`, `pkgs2511`, `pkgsPr`, `pkgsConfig`. Convention: overlay lambdas in modules use `(self: super:)` — never `final:`/`prev:`.
+- `overlay.nix` — NUR + one `(self: super: ...)` overlay exposing `pkgsUnstable`, `pkgs2511`, `pkgsPr`, `pkgsConfig`. Convention: overlay lambdas in modules use `(self: super:)` — never `final:`/`prev:`.
 - Two unreleased-package layers, do not conflate:
   - **Single package** — `nixpkgs-pr` input (`?ref=pull/537215/head`) → `pkgs.pkgsPr`, consumed in exactly one place: `configurations/configs/specific/ai/default.nix` (`claude-desktop`, xserver-gated).
   - **OS base** — `lib/nixpkgs-patches.nix` → `pkgsPatched` via `pkgs.fetchpatch` (currently PR 562812 libcap_ng static fix). Per-machine opt-in via `usePatched = true`.
@@ -33,7 +33,7 @@ Flake-based NixOS config on `nixpkgs-main` = **nixos-26.11** channel (authoritat
 
 - `profiles/`: `hp-probook`, `hp-240` (physical) + `vm-desktop`/`vm-cli` presets at `profiles/*-profile.nix`. `machine.nix` combines profile + fs module + bootloader per machine.
 - `marker.hostProfile` (`desktop`|`server`) and `marker.archProfile` (`x86-64-v1..v4`, `amd-zen4`, `aarch64`) are **required** — missing values fail evaluation via assertions (`configurations/modules/misc/marker.nix`).
-- Kernel (`configs/common/system-opts/cachyos-kernel.nix`): desktop → `linuxPackages-cachyos-bore-lto` (+ `-x86_64-v2/v3/v4` suffix); server → `linuxPackages-cachyos-server` (**v1 only**, other arch throws); aarch64 → stock `linuxPackages`. Pinned/custom kernels via flags in that file (default off = binary cache intact).
+- Kernel: stock nixpkgs `linuxPackages` everywhere (CachyOS support removed in 26.11, module `cachyos-kernel.nix` deleted). Per-machine overrides go through `extraModules` (see `vm-linux-next-efi` in `machine.nix`, which forces `pkgs.pkgsConfig.linux-next`).
 
 ## Home Manager
 

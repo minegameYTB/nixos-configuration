@@ -98,11 +98,9 @@ The bottleneck is squashfs compression. This config uses `zstd` instead of the d
 
 ## Kernel
 
-Both ISOs use the CachyOS kernel:
-- **GNOME** — `linux_cachyos-lto` (bore scheduler)
-- **CLI** — `linux_cachyos-server-lto` (server-optimised LTS-like)
+Both ISOs use the stock NixOS kernel (`linuxPackages` from nixpkgs).
 
-ZFS is supported via the CachyOS kernel package (`zfs_cachyos`).
+ZFS is supported via the upstream `zfs` package.
 
 ## GRUB label
 
@@ -150,7 +148,6 @@ Two real-world templates to follow:
 
 - Replace the desktop modules (`gnome.nix`, `sound.nix`, `browser`) with the ones your variant needs.
 - `keyboardSessionScript` is only needed if your DE requires a post-session keyboard re-apply (GNOME does). If yours doesn't, change the `mkIsoConfig` call to `keyboardSessionScript = null;` and drop the `keyboard-session-apply` user service.
-- `marker.hostProfile` drives kernel selection — `desktop` picks CachyOS LTO (bore), `server` picks CachyOS LTS.
 
 **For a CLI/headless variant** → copy `iso/cli.nix`:
 

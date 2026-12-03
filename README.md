@@ -44,7 +44,7 @@ nix build '.#iso-gnome'              # GNOME desktop
 nix build '.#iso-minimal'            # Minimal CLI (headless)
 ```
 
-Both include `nixos-config-install`. CachyOS kernel, ZFS support, dual keyboard layouts (US / FR). See [doc/ISO.md](doc/ISO.md) for architecture and creating new variants.
+Both include `nixos-config-install`. ZFS support, dual keyboard layouts (US / FR). See [doc/ISO.md](doc/ISO.md) for architecture and creating new variants.
 
 ---
 
@@ -54,7 +54,7 @@ Both include `nixos-config-install`. CachyOS kernel, ZFS support, dual keyboard 
 nixos-configuration/
 ├── flake.nix              # Entrypoint: inputs, overlays, specialArgs, mkMachine, mkHome
 ├── machine.nix            # Defines 11 NixOS configurations + ISO configs
-├── overlay.nix            # Global overlays (NUR, CachyOS, unstable/PR, pkgsConfig)
+├── overlay.nix            # Global overlays (NUR, unstable/PR, pkgsConfig)
 ├── install.sh             # Auto-detecting install script
 ├── build.sh               # nix-shell wrapper for make
 │

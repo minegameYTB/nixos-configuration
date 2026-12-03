@@ -61,16 +61,11 @@ in
   ### Unique hostId required by ZFS (derived from machine-id in hardening.nix)
   networking.hostId = lib.mkDefault hostId;
 
-  ### ZFS package: CachyOS-patched userland when available, upstream otherwise.
-  ### Must be the userland package (ships the udev rules required by the initrd);
-  ### the kernel module follows via boot.zfs.modulePackage. zfs_cachyos bundles both.
+  ### ZFS package: upstream NixOS zfs. Must be the userland package (ships the
+  ### udev rules required by the initrd); the kernel module follows via
+  ### boot.zfs.modulePackage.
   boot.zfs = {
-    package = lib.mkDefault (
-      if builtins.hasAttr "zfs_cachyos" config.boot.kernelPackages then
-        config.boot.kernelPackages.zfs_cachyos
-      else
-        pkgs.zfs
-    );
+    package = lib.mkDefault pkgs.zfs;
 
     ### Do not force-import pools with -f
     forceImportRoot = false;

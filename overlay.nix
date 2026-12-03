@@ -1,5 +1,4 @@
 {
-  lib,
   system,
   inputs,
   nixpkgsConfig,
@@ -16,11 +15,6 @@ with inputs;
   nixpkgs.overlays =
     ### Extend pkgs with nur namespace
     [ nur.overlays.default ]
-
-    ### CachyOS kernel (x86_64 only)
-    ++ lib.optionals (system == "x86_64-linux") [
-      nix-cachyos-kernel.overlays.pinned
-    ]
 
     ### Custom extend of pkgs or replacing pkgs by other
     ++ (

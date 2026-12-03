@@ -21,8 +21,8 @@ pkgs/default.nix              # exposes it as pkgsConfig.linux-next (=> '.#linux
 machine.nix                   # vm-linux-next-efi consumes pkgs.pkgsConfig.linux-next
 ```
 
-Deliberately excluded: CachyOS patches/options (they don't apply to `-next`),
-ZFS (doesn't build against `-next`, hence the btrfs-only test VM).
+Deliberately excluded: extra patches/options, ZFS (doesn't build against
+`-next`, hence the btrfs-only test VM).
 NixOS `common-config.nix` stays enabled so systemd/initrd requirements are met;
 `ignoreConfigErrors = true` tolerates options that `-next` renamed or removed.
 
@@ -94,9 +94,8 @@ Check the active compiler with `nix eval '.#linux-pinned.stdenv.cc.version`.
 
 ## Pinned stable kernel (linux-pinned)
 
-Frozen vanilla reference: same version as the fleet's CachyOS kernels
-(`7.2.8`) minus the CachyOS patches, stock NixOS defconfig
-(`pkgs/linux-pinned/default.nix`, exposed as `pkgsConfig.linux-pinned`
+Frozen vanilla reference: a stable kernel (`7.2.8`) with the stock NixOS
+defconfig (`pkgs/linux-pinned/default.nix`, exposed as `pkgsConfig.linux-pinned`
 and flake package `.#linux-pinned`).
 
 Use it when a kernel update misbehaves, to tell a packaging/patch problem

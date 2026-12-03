@@ -23,9 +23,6 @@
     nixpkgs-master.url = "github:NixOS/nixpkgs/76400bc686b0b6ad906f68ca385531a11f135704";
     nixpkgs-pr.url = "github:NixOS/nixpkgs?ref=pull/537215/head";
 
-    ### Kernel
-    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
-
     ### External non-nixpkgs repos (overlays, software) — passed via specialArgs
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";

@@ -44,12 +44,10 @@
         "root"
         "@wheel"
       ];
-      ### Refuse flake nixConfig (incl. the nix-cachyos-kernel input, which
-      ### injects the dead attic.xuyh0120.win substituter).
+      ### Refuse flake nixConfig: nothing in this repo (nor its inputs) ships
+      ### a nixConfig we want applied automatically.
       accept-flake-config = false;
-      ### Third-party binary substituters disabled (incl. attic.xuyh0120.win,
-      ### URL/key kept as comments in cachyos-kernel.nix).
-      ### Empty lists = no extra substituters.
+      ### No extra third-party substituters (empty lists = none).
       extra-substituters = [ ];
       extra-trusted-public-keys = [ ];
       download-buffer-size = 134217728; # 128M for download buffer

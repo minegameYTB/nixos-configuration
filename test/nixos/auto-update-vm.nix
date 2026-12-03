@@ -28,9 +28,8 @@ pkgs.testers.runNixOSTest {
           ../../configurations/modules/misc/auto-update
         ];
 
-        # Keep flake tests on the stock NixOS kernel. Host profiles pull
-        # CachyOS kernels whose per-arch builds churn the test closure on
-        # every kernel update; these tests only exercise auto-update wiring.
+        # Keep flake tests on the stock NixOS kernel: these tests only
+        # exercise auto-update wiring, not kernel choice.
         boot.kernelPackages = lib.mkForce pkgs.linuxPackages;
 
         # Drop QEMU's user-mode NIC (eth0): these VMs only need the VDE

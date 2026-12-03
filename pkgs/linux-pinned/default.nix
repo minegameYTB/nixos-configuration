@@ -1,8 +1,7 @@
-# Pinned vanilla kernel: same version as the fleet's CachyOS kernels (7.2.8),
-# minus the CachyOS patches, with the stock NixOS defconfig.
+# Pinned vanilla kernel (7.2.8), stock NixOS defconfig.
 #
-# Purpose: frozen reference point. If a CachyOS/nixpkgs kernel update
-# misbehaves, boot this to tell a packaging/patch problem apart from an
+# Purpose: frozen reference point. If a kernel update
+# misbehaves, boot this to tell a packaging problem apart from an
 # upstream regression. ZFS-compatible (unlike linux-next), so it can also
 # serve as a fallback on ZFS machines.
 #

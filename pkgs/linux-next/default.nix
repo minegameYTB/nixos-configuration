@@ -43,7 +43,7 @@ buildLinux (
 
     kernelPatches = [ ];
 
-    # No CachyOS patches/options here on purpose: they don't apply to -next.
+    # No extra patches/options here on purpose: -next tracks mainline.
     # NixOS common-config.nix stays enabled (default) so systemd/initrd
     # requirements are covered; tolerate options that -next renamed/removed.
     ignoreConfigErrors = true;

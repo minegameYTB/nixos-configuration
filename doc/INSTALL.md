@@ -318,8 +318,8 @@ On the custom ISO:
 - **GNOME** — desktop environment with GNOME, browser, sound, NetworkManager, SSH
 - **Minimal CLI** — headless environment with NetworkManager, SSH
 - **Keyboard** — FR by default, selectable at GRUB (US English / French)
-- **ZFS** — supported (package from CachyOS project, compatible with CachyOS kernel)
-- CachyOS kernel (bore LTO on GNOME ISO, LTS server on minimal ISO)
+- **ZFS** — supported (upstream NixOS package)
+- Stock NixOS kernel
 
 The `nixos-config-install` command is pre-installed on the ISO — open a terminal and run it to start the installation wizard.
 

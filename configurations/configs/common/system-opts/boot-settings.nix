@@ -1,16 +1,9 @@
 {
-  lib,
   config,
-  pkgs,
   ...
 }:
 
 {
-  ### CachyOS kernel
-  imports = [
-    #./cachyos-kernel.nix
-  ];
-
   ### Boot config (followed this guide for hardening: https://madaidans-insecurities.github.io/guides/linux-hardening.html)
   boot = {
     # Define size for /dev directory
