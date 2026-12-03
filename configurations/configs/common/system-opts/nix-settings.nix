@@ -8,20 +8,20 @@
   ### CLI nixpkgs source: the sources actually used to build this system
   ### (follows pkgsPatched). Upstream nixpkgs-flake.nix derives the flake
   ### registry and NIX_PATH (nixpkgs=flake:nixpkgs) from it. mkForce beats
-  ### the auto-set outPath (plain, misses the patched tree); toString avoids
-  ### a duplicate store copy by builtins.toJSON, but it also drops the string
-  ### context, so /etc/nix/registry.json ends up with no reference to this
-  ### source: the GC frees it while the registry still points at it (nix
-  ### build nixpkgs#... fails with "No such file or directory").
-  ### appendContext puts that reference back, still without copying. ISOs
-  ### keep the bundled channel (installer/cd-dvd/channel.nix, plain).
-  nixpkgs.flake.source = lib.mkForce (
-    builtins.appendContext (toString pkgs.path) {
-      ${toString pkgs.path} = {
-        path = true;
-      };
-    }
-  );
+  ### the auto-set outPath (plain, misses the patched tree).
+  ###
+  ### Passing the *path value* keeps the string context the registry needs:
+  ### /etc/nix/registry.json then references the source for real, so the GC
+  ### cannot free it while the registry still points at it (toString strips
+  ### that context: nix build nixpkgs#... used to fail after a GC with "No
+  ### such file or directory"). builtins.appendContext could attach the same
+  ### context to a string, but it validates its keys eagerly and fails on
+  ### Determinate Nix runners, where pkgs.path is a lazily-materialised,
+  ### never-registered store path ("is required, but there is no substituter
+  ### that can build it"). A plain path value has no such evaluation-time
+  ### requirement. ISOs keep the bundled channel (installer/cd-dvd/channel.nix,
+  ### plain).
+  nixpkgs.flake.source = lib.mkForce pkgs.path;
 
   ### Nix Settings
   nix = {
