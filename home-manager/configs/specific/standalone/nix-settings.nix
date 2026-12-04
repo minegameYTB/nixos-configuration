@@ -59,15 +59,22 @@
     report-changes = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       ### Define strict variable on this context
       report-changes(){
-        echo -e "\n===================================="
+        ### Padding lines carry a single space: journald's stdout stream
+        ### (--output=cat, ng 26.11) drops lines that are completely empty,
+        ### while a whitespace-only line survives the round trip.
+        echo -e " \n===================================="
         echo      "| Running nvd diff to show changes |"
-        echo -e   "====================================\n"
+        echo -e   "====================================\n "
 
         ### Scoped PATH (append, never overwrite): export would clobber PATH
         ### for every activation step running after writeBoundary.
         ### Variable found in activation script
-        PATH="${pkgs.nvd}/bin:${pkgs.coreutils}/bin:${pkgs.nix}/bin:$PATH" nvd diff $oldGenPath $newGenPath
-        echo ""
+        ### --color always: same as the system hook — under the NixOS module
+        ### the activation inherits systemd-run's --output=cat pipe (no TTY),
+        ### so nvd's 'auto' would silently drop its colors.
+        ### --color is a global nvd flag: it must precede the subcommand.
+        PATH="${pkgs.nvd}/bin:${pkgs.coreutils}/bin:${pkgs.nix}/bin:$PATH" nvd --color always diff $oldGenPath $newGenPath
+        echo " "
       }
 
       ### Execute report-changes hook

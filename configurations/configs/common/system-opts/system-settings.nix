@@ -63,11 +63,20 @@
             return 0
           fi
 
-          echo -e "\n===================================="
+          ### Padding lines carry a single space: journald's stdout stream
+          ### (--output=cat, ng 26.11) drops lines that are completely
+          ### empty, while a whitespace-only line survives the round trip.
+          echo -e " \n===================================="
           echo    "| Running nvd diff to show changes |"
-          echo -e "====================================\n"
-          nvd diff "$oldSystem" "$newSystem" || true
-          echo
+          echo -e "====================================\n "
+          ### --color always: activation runs under systemd-run --output=cat
+          ### (ng 26.11 + systemd 261+), so nvd's stdout is a pipe — its
+          ### 'auto' mode checks isatty() and drops the colors (they used
+          ### to survive through --pipe, which passes the real TTY fds on).
+          ### --color is a global nvd flag: it must precede the subcommand
+          ### (nvd --color always diff …); after 'diff' argparse rejects it.
+          nvd --color always diff "$oldSystem" "$newSystem" || true
+          echo " "
         }
 
         report-changes "$1"
