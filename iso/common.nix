@@ -125,6 +125,12 @@ let
       ### Disable nixos-rebuild tool
       system.tools.nixos-rebuild.enable = false;
 
+      ### Live ISO: no package/NixOS HTML documentation (share/doc, doc
+      ### outputs, nixos-manual-html, nixos-help). Man pages stay available
+      ### (documentation.man) — including configuration.nix(5) via
+      ### documentation.nixos.
+      documentation.doc.enable = false;
+
       ### Derive ZFS hostId from machine-id (first 8 chars)
       networking.hostId = hostId;
 
