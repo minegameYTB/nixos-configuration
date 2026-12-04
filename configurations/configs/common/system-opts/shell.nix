@@ -52,6 +52,17 @@
       ### Shift-Tab is `undefined-key` in menuselect → map it in main,
       ### where an unbound menuselect key falls back to.
       bindkey '^[[Z' reverse-menu-complete
+      ### ↑/↓ → history prefix search instead of the stock
+      ### up/down-line-or-history walk: the autosuggestion is always a
+      ### history line starting with the typed text, so ↑/↓ cycle that
+      ### family (`git ` → all `git …`, cursor stays on the prefix, empty
+      ### line walks as before, no match beeps). Terminfo key (application
+      ### mode — what zinputrc binds to up-line-or-history) + CSI form,
+      ### emitted after `. /etc/zinputrc`.
+      [[ -n ''${terminfo[kcuu1]} ]] && bindkey "''${terminfo[kcuu1]}" history-beginning-search-backward
+      [[ -n ''${terminfo[kcud1]} ]] && bindkey "''${terminfo[kcud1]}" history-beginning-search-forward
+      bindkey '^[[A' history-beginning-search-backward
+      bindkey '^[[B' history-beginning-search-forward
       ### Colour the listed candidates like `ls` — the snippet is the one
       ### from zshcompsys(1) under `list-colors`. LS_COLORS only exists
       ### after the `dircolors` line in /etc/zshrc, hence the guard.
