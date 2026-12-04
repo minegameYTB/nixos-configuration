@@ -30,5 +30,12 @@
   xdg.configFile = {
     "fastfetch/config.jsonc".source = "${inputs.dotfiles-minegameYTB}/configs/fastfetch/config.jsonc";
     "opencode/opencode.jsonc".source = "${inputs.dotfiles-minegameYTB}/configs/opencode/opencode.jsonc";
+    ### TUI settings (theme tokyonight included). force: replaces the
+    ### locally-created cli.json on first activation — its content lives
+    ### in the dotfiles repo now; edit there, not via Ctrl+P.
+    "opencode/cli.json" = {
+      source = "${inputs.dotfiles-minegameYTB}/configs/opencode/cli.json";
+      force = true;
+    };
   };
 }
