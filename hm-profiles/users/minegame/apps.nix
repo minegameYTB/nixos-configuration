@@ -9,7 +9,9 @@
   programs.ghostty = {
     enable = true;
     settings = {
-      theme = "Molokai";
+      ### Tokyo Night (bg #1a1b26) matches starship's tokyo-night preset, so
+      ### the window and the prompt share one palette (was Molokai).
+      theme = "TokyoNight";
       ### 0.5 put the text at 50 % of the background's contrast — unreadable
       ### on a bright wallpaper. 0.85 keeps a hint of transparency (blur
       ### still applies) while the text stays legible on any background.
