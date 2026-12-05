@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  inputs,
+  ...
+}:
 
 {
   programs.bash = {
@@ -24,63 +29,24 @@
     #'';
   };
 
-  ### Prompt: starship config written to ~/.config/starship.toml —
-  ### starship's default location, so both shells read it: zsh (init from
-  ### configurations/configs/common/system-opts/shell.nix) and bash
-  ### (initExtra below, under the old commented PS1).
+  ### Prompt: the theme itself lives in one shared file —
+  ### configurations/configs/common/starship.nix — imported here *and* by
+  ### the system-wide `programs.starship` (configurations/configs/common/
+  ### system-opts/shell.nix), so the two copies cannot drift apart. It is
+  ### written to ~/.config/starship.toml, starship's default location, so
+  ### every shell reads it: zsh (init from /etc/zshrc) and bash (initExtra
+  ### below, under the old commented PS1). The system copy is what gives
+  ### root and the VM guests the same theme: the NixOS module exports
+  ### STARSHIP_CONFIG pointing at the generated toml for any user who has
+  ### no ~/.config/starship.toml of their own. It goes through
+  ### `inputs.self` (not a relative `../..`) because features are imported
+  ### as "${featPath}/shell.nix" (hm-profiles/users/entry.nix): featPath is
+  ### copied to its own store path, so a relative path climbs out of the
+  ### store tree — the same way development.nix reaches config-modules.
   programs.starship = {
     enable = true;
-    presets = [ "tokyo-night" ];
-    settings = {
-      ### starship kills `git status` (and friends) after `command_timeout`
-      ### ms — default a tight 500 ms, while a warm `git status` here takes
-      ### 0.2–0.9 s and the cold first run in a big worktree 8–35 s. 10 s
-      ### covers every warm case plus most cold starts; a genuinely hung git
-      ### is still killed rather than freezing the prompt forever.
-      command_timeout = 10000;
-      ### Prompt layout: the tokyo-night preset's format, verbatim, plus
-      ### `$cmd_duration` before `$time` (same #1d2230 powerline group) and
-      ### `$shell` before `$character` on the second line. `\n` (not `\\n`):
-      ### Nix turns it into the real newline the preset's value is.
-      format = "[░▒▓](#a3aed2)$os[](bg:#769ff0 fg:#a3aed2)$directory[](fg:#769ff0 bg:#394260)$git_branch$git_status[](fg:#394260 bg:#212736)$nodejs$bun$rust$golang$php[](fg:#212736 bg:#1d2230)$cmd_duration$time[ ](fg:#1d2230)\n$shell$character";
-      ### Which shell the prompt belongs to: a coloured `bash` tag before
-      ### the chevron on bash's line, in the preset's band blue #769ff0
-      ### (directory/git) so it reads as part of the theme; zsh gets an
-      ### empty indicator, leaving its prompt unchanged. The module ships
-      ### disabled, and its stock format's trailing space would leak a
-      ### stray space into the zsh prompt — hence both overrides.
-      shell = {
-        disabled = false;
-        format = "[$indicator]($style)";
-        style = "fg:#769ff0";
-        zsh_indicator = "";
-        bash_indicator = "bash ";
-      };
-      ### Prompt chevron: the stock symbols are ANSI bold green / bold red,
-      ### outside the theme — swap them for tokyo-night's own green (#9ece6a)
-      ### and red (#f7768e), same on both shells. The vimcmd variants are
-      ### left alone (zsh's emacs keymap never shows them).
-      character = {
-        success_symbol = "[❯](bold #9ece6a)";
-        error_symbol = "[❯](bold #f7768e)";
-      };
-      ### How long the last command took, read from --cmd-duration (starship's
-      ### zsh hooks time it). Hidden below 2 s (starship's default min_time)
-      ### so everyday commands leave the prompt alone; same structure as the
-      ### preset's [time] segment, cyan #7dcfff on #1d2230.
-      cmd_duration = {
-        min_time = 2000;
-        style = "bg:#1d2230";
-        format = "[[⏱ $duration ](fg:#7dcfff bg:#1d2230)]($style)";
-      };
-      ### Real Nerd Font NixOS logo (U+F313, as in starship's
-      ### nerd-font-symbols preset) instead of the default ❄️ emoji:
-      os.symbols.NixOS = builtins.fromJSON ''"\uf313 "'';
-      ### Directory: stock tokyo-night's light grey (#e3e5e5) on bright blue
-      ### (#769ff0) is only 2:1 contrast; dark text like [os] gives ~7.5:1.
-      directory.style = "fg:#090c0c bg:#769ff0";
-    };
-  };
+  }
+  // (import (inputs.self + "/configurations/configs/common/starship.nix"));
 
   programs.htop = {
     enable = true;
