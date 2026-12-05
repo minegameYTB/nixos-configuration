@@ -153,7 +153,7 @@ The container is a separate NixOS system evaluated at build time. Its module is 
 
 Import it with `imports = [ (import ../base.nix { inherit stateVersion username; }) ]` (relative to the container dir — the base lives in `nixos-container/base.nix`) to get: the user (`initialPassword = "nixos"`), hardened sshd, firewall (port 22), `nix-settings.nix`, git, and `system.stateVersion`. Tunable via `containerBase`:
 
-> **NIX_PATH / flake registry**: `nix-settings.nix` points the container's `NIX_PATH` and `nix.registry.nixpkgs` at the host's actual nixpkgs (`pkgs.path`, the real `/nix/store/<hash>-source` copy) instead of falling back to `nixos-unstable`. This only applies when nix is enabled in the container (`nix.enable`, default true). The host's `inputs` are made available to container-internal modules via `containers.<name>.specialArgs`.
+> **NIX_PATH / flake registry**: containers are evaluated with `eval-config` (upstream `nixos-containers.nix`), which skips the `nixpkgs.lib.nixosSystem` auto-set, so `nixos-container/nixos-containers.nix` pins `nixpkgs.flake.source` to `inputs.nixpkgs-main.outPath` — the same store path hosts get automatically (a string with context: GC-safe, no duplicate store copy). That drives the container's `NIX_PATH` and `nix.registry.nixpkgs` instead of falling back to `nixos-unstable`. This only applies when nix is enabled in the container (`nix.enable`, default true). The host's `inputs` are made available to container-internal modules via `containers.<name>.specialArgs`.
 
 | Option | Default | Description |
 |---|---|---|

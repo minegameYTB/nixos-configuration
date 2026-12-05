@@ -38,7 +38,7 @@ let
       isReadOnly = m.isReadOnly;
     }) c.bindMounts;
     ### Host flake self + inputs for container modules (their specialArgs default
-    ### to {}); e.g. nix-settings.nix points NIX_PATH at nixpkgs-main with them.
+    ### to {}), e.g. to wire flake modules through configModules.
     specialArgs = {
       inherit self inputs;
     };
@@ -59,6 +59,13 @@ let
       in
       {
         imports = [ (mkCfg c.configFile) ] ++ (map mkModule c.configModules);
+
+        ### Containers skip nixpkgs.lib.nixosSystem (upstream evaluates them
+        ### with eval-config), so they get no flake auto-set: pin the CLI
+        ### nixpkgs to the same value hosts get. A string with context —
+        ### GC-safe, and no duplicate store copy (a path value would be
+        ### re-added under a derived name as a full second copy).
+        nixpkgs.flake.source = lib.mkDefault inputs.nixpkgs-main.outPath;
       };
   };
 
