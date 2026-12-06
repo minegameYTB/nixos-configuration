@@ -97,4 +97,5 @@ Every NixOS config starting with `iso-` in `machine.nix` is auto-discovered as a
 | [doc/config-modules.md](doc/config-modules.md) | Wrapper modules for external flake inputs |
 | [doc/HM.md](doc/HM.md) | Home Manager architecture — users, features, config-modules |
 | [doc/auto-update.md](doc/auto-update.md) | A manual for option, for auto-update feature (use CI server side and systemd service for client) |
+| [doc/release-cycle.md](doc/release-cycle.md) | Release cycle — values coupled to the NixOS release, what to change / not change / verify |
 | [AGENTS.md](AGENTS.md) | Agent guide — project overview for AI assistants |

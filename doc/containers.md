@@ -130,7 +130,7 @@ The container is a separate NixOS system evaluated at build time. Its module is 
 {
   self,          # the repo flake (configurations/modules/..., self.nixosModules.<name>)
   inputs,        # flake inputs (from the host)
-  stateVersion,  # host stateVersion (26.05)
+  stateVersion,  # host stateVersion (24.05)
   pkgs,          # HOST pkgs — the container's own pkgs has no overlay (pkgsUnstable would be missing)
   username,      # SSH user of the container (nixosContainers.containers.<name>.sshUser)
 }:
