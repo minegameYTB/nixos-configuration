@@ -3,7 +3,6 @@
   overlay,
   home-manager,
   defaultArch ? "x86_64-linux",
-  pkgsFor,
   pkgsPatched,
   specialArgs,
   homeManagerConfig,
@@ -25,7 +24,12 @@ let
       withHomeManager ? true,
     }:
     let
-      machinePkgs = if usePatched then pkgsPatched arch else pkgsFor arch;
+      ### Pass pkgs only for the patched variant: the patched tree must be the
+      ### nixpkgs source. Otherwise pass null so the nixpkgs module performs a
+      ### single import of nixpkgs-main with config + overlays — the former
+      ### bare pkgsFor import was re-imported in full by appendOverlays
+      ### (double evaluation, no store impact but pure eval cost).
+      machinePkgs = if usePatched then pkgsPatched arch else null;
     in
     lib.nixosSystem {
       system = arch;
@@ -42,6 +46,11 @@ let
         (overlay arch)
 
         { networking.hostName = hostname; }
+      ]
+      ++ lib.optionals usePatched [
+        ### nixpkgs.pkgs is set ⇒ nixpkgs.config must stay empty (assertion of
+        ### the nixpkgs module); allowUnfree is already baked into pkgsPatched.
+        { nixpkgs.config = lib.mkForce { }; }
       ]
       ++ lib.optionals withHomeManager [
         home-manager.nixosModules.home-manager

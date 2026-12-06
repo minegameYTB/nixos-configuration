@@ -12,6 +12,13 @@
 ### autocomplete with inputs in early step here to avoid repeat "inputs.[...].args"
 with inputs;
 {
+  ### Single nixpkgs import: when `pkgs` is not passed to nixosSystem (see
+  ### lib/machine.nix / iso/common.nix), the nixpkgs module imports
+  ### nixpkgs-main once with this config + the overlays below, instead of the
+  ### former bare import followed by a full re-import via appendOverlays
+  ### (double evaluation).
+  nixpkgs.config = nixpkgsConfig;
+
   nixpkgs.overlays =
     ### Extend pkgs with nur namespace
     [ nur.overlays.default ]

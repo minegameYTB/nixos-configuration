@@ -217,7 +217,6 @@ let
     in
     lib.nixosSystem {
       system = isoArch;
-      pkgs = pkgsFor isoArch;
       specialArgs = iSpecialArgs;
       modules = [
         profile
