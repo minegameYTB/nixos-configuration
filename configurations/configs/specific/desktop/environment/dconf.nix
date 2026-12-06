@@ -186,8 +186,11 @@ in
               ### Matches stylix.cursor (stylix only locks this key in the
               ### GDM database): gnome-shell reads cursor-theme from the user
               ### database, so without it the session would keep Adwaita.
+              ### 21 is the size request, not the bitmap: the theme only
+              ### ships 18/24/30/... and Xcursor picks the closest, so 21
+              ### renders the 18 px step while 22+ would render 24 px again.
               cursor-theme = "aosp-cursors";
-              cursor-size = lib.gvariant.mkInt32 24;
+              cursor-size = lib.gvariant.mkInt32 21;
               show-battery-percentage = true;
             };
 

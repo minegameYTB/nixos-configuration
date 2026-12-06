@@ -37,7 +37,10 @@
     cursor = {
       package = pkgs.nur.repos.minegameYTB.theme.aosp-cursors;
       name = "aosp-cursors";
-      size = 24;
+      ### Xcursor keeps the closest size the theme ships (18/24/30/...): 21 is
+      ### the highest request that still lands on the 18 px step — 22 and
+      ### above snap back to 24 px, i.e. the previous size.
+      size = 21;
     };
     autoEnable = false;
     overlays.enable = true;
