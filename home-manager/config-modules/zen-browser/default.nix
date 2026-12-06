@@ -47,16 +47,19 @@
           default = "ddg";
           engines =
             let
+              # Releases exposed by search.nixos.org (its nixosChannels list):
+              # keep this in sync when a release is published or dropped.
               knownReleases = [
-                "25.11"
                 "26.05"
+                "26.11"
               ];
 
               # lib.trivial.release returns the current nixpkgs release as "YY.MM"
-              # e.g. "25.11" on both stable and unstable tracking that release
+              # e.g. "26.11" on both stable and unstable tracking that release
               mm = lib.trivial.release;
 
               # If the release is not in the known list, fall back to "unstable"
+              # (e.g. a pre-release cycle not yet published on search.nixos.org)
               channelVersion = if builtins.elem mm knownReleases then mm else "unstable";
             in
             {
