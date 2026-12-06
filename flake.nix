@@ -43,13 +43,13 @@
     declarative-flatpak.url = "github:in-a-dil-emma/declarative-flatpak/v4.2.1";
 
     ### Pinned inputs (lock file ensures reproducibility; update manually after testing)
-    # Home-manager - release-26.11 (30 Nov 2026)
+    # Home-manager - release-26.11 (6 Dec 2026)
     home-manager = {
-      url = "github:nix-community/home-manager/475da2fb56cd614867ca5609822d0423463df245";
+      url = "github:nix-community/home-manager/5c6bfac978daf0f4a5654229381c03e61343229e";
       inputs.nixpkgs.follows = "nixpkgs-main";
     };
 
-    # Stylix - master (28 Nov 2026)
+    # Stylix - release-26.11 (28 Nov 2026)
     stylix = {
       url = "github:nix-community/stylix/3482216365d1a373c31b5d500a8671ff78f66a10";
       inputs.nixpkgs.follows = "nixpkgs-main";
