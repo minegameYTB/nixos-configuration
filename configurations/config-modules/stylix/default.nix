@@ -30,9 +30,13 @@
       sizes.applications = 11;
     };
     #base16Scheme = "${pkgs.base16-schemes}/share/themes/gruvbox-dark-hard.yaml";
+    ### AOSP cursors from my nurpkgs repo. Stylix installs the package
+    ### system-wide and derives GTK (gtk.cursorTheme), GDM and the
+    ### XCURSOR_* session variables from it — the session-visible
+    ### gnome-shell value lives in the desktop dconf settings.
     cursor = {
-      package = pkgs.pkgs2511.catppuccin-cursors.mochaDark;
-      name = "catppuccin-mocha-dark-cursors";
+      package = pkgs.nur.repos.minegameYTB.theme.aosp-cursors;
+      name = "aosp-cursors";
       size = 24;
     };
     autoEnable = false;

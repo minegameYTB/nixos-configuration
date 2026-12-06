@@ -183,6 +183,11 @@ in
               color-scheme = "prefer-dark";
               gtk-theme = "adw-gtk3-dark";
               icon-theme = "Papirus-Dark";
+              ### Matches stylix.cursor (stylix only locks this key in the
+              ### GDM database): gnome-shell reads cursor-theme from the user
+              ### database, so without it the session would keep Adwaita.
+              cursor-theme = "aosp-cursors";
+              cursor-size = lib.gvariant.mkInt32 24;
               show-battery-percentage = true;
             };
 
