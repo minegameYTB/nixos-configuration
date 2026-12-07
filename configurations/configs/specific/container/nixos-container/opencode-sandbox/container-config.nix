@@ -33,17 +33,6 @@
     ++ (with pkgs; [
       mcp-nixos
 
-      ### Language servers
-      bash-language-server
-      gopls
-      lua-language-server
-      marksman
-      nixd
-      pyright
-      rust-analyzer
-      #typescript-language-server
-      yaml-language-server
-
       ### Utils
       gcc
       python3
