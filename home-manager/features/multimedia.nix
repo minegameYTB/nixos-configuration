@@ -20,6 +20,9 @@ in
     ++ lib.optionals isX86_64 (
       (with pkgs; [
         discord
+      ])
+      ++ (with pkgs.pkgsUnstable; [
+        ### deezer-enhanced is my upstream contribution, tracked on unstable
         deezer-enhanced
       ])
     )
