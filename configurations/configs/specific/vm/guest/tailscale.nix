@@ -1,10 +1,10 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   ### Tailscale (server specific option)
   services.tailscale = {
     enable = true;
-    package = pkgs.pkgsUnstable.tailscale;
+    package = pkgs.tailscale;
     useRoutingFeatures = "server";
     openFirewall = true;
 

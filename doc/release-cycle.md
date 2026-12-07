@@ -77,20 +77,19 @@ Hand-duplicated in three places; update them together (details in
 
 ## 2. Review — decide each cycle, do not change blindly
 
-### 2.1 Previous-stable pin — `nixpkgs-25-11` / `pkgs2511`
+### 2.1 Previous-stable pin — `nixpkgs-25-11` / `pkgs2511` (dropped)
 
-| Where | Value |
-|---|---|
-| `flake.nix` | `nixpkgs-25-11.url = "github:NixOS/nixpkgs/nixos-25.11"` |
-| `overlay.nix` | `pkgs2511 = nixpkgs-25-11.legacyPackages.${system};` |
-| `configurations/config-modules/stylix/default.nix` | `package = pkgs.pkgs2511.catppuccin-cursors.mochaDark;` |
-| `home-manager/features/desktop-core.nix` | `++ (with pkgs2511; [ catppuccin-cursors.mochaDark ])` |
+The previous-stable pin existed only to ship `catppuccin-cursors.mochaDark`
+at version `2.0.0`, the same version `nixpkgs-main` already carried on 26.11
+(the stylix cursor had meanwhile moved to the NUR `aosp-cursors` theme). It
+bought no different version, so it was **dropped**: the input
+`nixpkgs-25-11`, the overlay attribute `pkgs2511` and the
+`home-manager/features/desktop-core.nix` call site are gone —
+`catppuccin-cursors.mochaDark` comes straight from `pkgs`.
 
-A pin to the *previous* stable release, used only for `catppuccin-cursors`.
-As of 26.11 the package is at the same upstream version (`2.0.0`) on 25.11,
-26.05 and 26.11 — the pin no longer buys a different version. Decide each
-cycle: **drop it** (use `pkgs` directly) or **advance it** (rename input,
-overlay attribute and both call sites, e.g. `nixpkgs-26-05` / `pkgs2605`).
+If a previous-stable pin is ever needed again, add it back as
+`nixpkgs-<release>` / `pkgs<release>` in `flake.nix` + `overlay.nix` and
+point the call sites at it (e.g. `nixpkgs-27-05` / `pkgs2705`).
 
 ### 2.2 Pinned inputs carrying a release comment — `flake.nix`
 
@@ -100,8 +99,8 @@ overlay attribute and both call sites, e.g. `nixpkgs-26-05` / `pkgs2605`).
 ```
 
 Comment-only, but they record which release a pin tracks — refresh when the
-pin moves. `nixpkgs-master` / `nixpkgs-pr` are independent of the release
-cycle and need no action here.
+pin moves. `nixpkgs-pr` is independent of the release cycle and needs no
+action here.
 
 ## 3. Do NOT change
 

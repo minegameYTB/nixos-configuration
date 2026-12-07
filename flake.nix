@@ -15,12 +15,9 @@
 
     ### Additional nixpkgs channels
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-25-11.url = "github:NixOS/nixpkgs/nixos-25.11";
     #ctrl-os.url = "https://channels.ctrl-os.com/channel/ctrlos-24.05.tar.xz";
 
-    ### Specific nixpkgs revisions (staging, master, or PR branches)
-    # master @ 15 Nov 2026 — includes deezer-enhanced build-from-source (#584173)
-    nixpkgs-master.url = "github:NixOS/nixpkgs/76400bc686b0b6ad906f68ca385531a11f135704";
+    ### Specific nixpkgs revisions (PR branches)
     nixpkgs-pr.url = "github:NixOS/nixpkgs?ref=pull/537215/head";
 
     ### External non-nixpkgs repos (overlays, software) — passed via specialArgs
@@ -201,7 +198,6 @@
         system:
         {
           config,
-          pkgs,
           userOverrides ? { },
           ...
         }:

@@ -1,7 +1,7 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
-  environment.systemPackages = with pkgs.pkgsUnstable; [
+  environment.systemPackages = with pkgs; [
     mcpelauncher-ui-qt
   ];
 }

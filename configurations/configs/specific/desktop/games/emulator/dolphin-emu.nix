@@ -2,11 +2,11 @@
 
 {
   ### Add dolphin-emu
-  environment.systemPackages = with pkgs.pkgsUnstable; [ dolphin-emu ];
+  environment.systemPackages = with pkgs; [ dolphin-emu ];
 
   ### custom settings for bluetooth device (udev rules)
   services.udev = {
-    packages = [ pkgs.pkgsUnstable.dolphin-emu ];
+    packages = [ pkgs.dolphin-emu ];
     extraRules = (
       if (config.hardware.bluetooth.enable == true) then
         ''

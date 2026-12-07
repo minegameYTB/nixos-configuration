@@ -14,40 +14,46 @@
     userEmail = "53137994+minegameYTB@users.noreply.github.com";
   };
 
-  environment.systemPackages = with pkgs.pkgsUnstable; [
-    #(opencode.override {
-    #  bun = pkgs.bun.overrideAttrs (oldAttrs: rec {
-    #    version = "1.3.13";
-    #    src = pkgs.fetchurl {
-    #      url = "https://github.com/oven-sh/bun/releases/download/bun-v${version}/bun-linux-x64-baseline.zip";
-    #      hash = "sha256-nYokKSpwaAkCBdqsCloiP19pc29Sh+N7+I07QDHtx1A=";
-    #    };
-    #  });
-    #})
-    opencode
-    mcp-nixos
+  ### Container specifics — packages (from the HOST pkgs, so the overlay
+  ### is available: pkgs.pkgsUnstable, pkgs.nur, ...)
+  environment.systemPackages =
+    ### opencode stays on unstable (newer than nixpkgs-main)
+    (with pkgs.pkgsUnstable; [
+      #(opencode.override {
+      #  bun = pkgs.bun.overrideAttrs (oldAttrs: rec {
+      #    version = "1.3.13";
+      #    src = pkgs.fetchurl {
+      #      url = "https://github.com/oven-sh/bun/releases/download/bun-v${version}/bun-linux-x64-baseline.zip";
+      #      hash = "sha256-nYokKSpwaAkCBdqsCloiP19pc29Sh+N7+I07QDHtx1A=";
+      #    };
+      #  });
+      #})
+      opencode
+    ])
+    ++ (with pkgs; [
+      mcp-nixos
 
-    ### Language servers
-    bash-language-server
-    gopls
-    lua-language-server
-    marksman
-    nixd
-    pyright
-    rust-analyzer
-    #typescript-language-server
-    yaml-language-server
+      ### Language servers
+      bash-language-server
+      gopls
+      lua-language-server
+      marksman
+      nixd
+      pyright
+      rust-analyzer
+      #typescript-language-server
+      yaml-language-server
 
-    ### Utils
-    gcc
-    python3
-    curl
-    file
-    git
-    jq
-    openssl
-    rsync
-  ];
+      ### Utils
+      gcc
+      python3
+      curl
+      file
+      git
+      jq
+      openssl
+      rsync
+    ]);
 
   programs.neovim = {
     enable = true;
@@ -88,7 +94,7 @@
         }
         EOF
       '';
-      packages.myVimPackage = with pkgs.pkgsUnstable.vimPlugins; {
+      packages.myVimPackage = with pkgs.vimPlugins; {
         start = [
           tokyonight-nvim
           lualine-nvim

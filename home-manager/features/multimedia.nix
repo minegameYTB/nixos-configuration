@@ -1,6 +1,5 @@
 {
   lib,
-  config,
   pkgs,
   ...
 }:
@@ -18,13 +17,9 @@ in
       #pika-backup
       #warp
     ])
-    ++ (with pkgs.pkgsUnstable; [
-    ])
     ++ lib.optionals isX86_64 (
       (with pkgs; [
         discord
-      ])
-      ++ (with pkgs.pkgsMaster; [
         deezer-enhanced
       ])
     )

@@ -19,8 +19,8 @@
     };
 
     environment.systemPackages =
-      (with pkgs.pkgsUnstable; [ distrobox ])
-      ++ (lib.optionals config.services.xserver.enable (with pkgs.pkgsUnstable; [ distroshelf ]));
+      (with pkgs; [ distrobox ])
+      ++ (lib.optionals config.services.xserver.enable (with pkgs; [ distroshelf ]));
 
     ### Python http.server (ex: python3 -m http.server 8000) pour servir les sets NetBSD
     networking.firewall.allowedTCPPorts = [ 8000 ];

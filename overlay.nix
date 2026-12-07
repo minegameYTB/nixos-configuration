@@ -43,13 +43,7 @@ with inputs;
             config = nixpkgsConfig;
             overlays = [ ];
           };
-          pkgs2511 = nixpkgs-25-11.legacyPackages.${system};
           pkgsPr = import nixpkgs-pr {
-            inherit system;
-            config = nixpkgsConfig;
-            overlays = [ ];
-          };
-          pkgsMaster = import nixpkgs-master {
             inherit system;
             config = nixpkgsConfig;
             overlays = [ ];

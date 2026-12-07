@@ -27,7 +27,7 @@
 
   programs.gh = {
     enable = true;
-    package = pkgs.pkgsUnstable.gh;
+    package = pkgs.gh;
     settings.git_protocol = "https";
   };
 }

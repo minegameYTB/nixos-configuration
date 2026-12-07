@@ -23,7 +23,7 @@ Flake-based NixOS config on `nixpkgs-main` = **nixos-26.11** channel (authoritat
 - `machine.nix` — `mkMachine { hostname, profile, fs, extraModules ? [], arch ?, usePatched ? false, userOverrides ? {}, withHomeManager ? true }`. `lib/machine.nix` switches whole-system pkgs (`pkgsPatched` vs `pkgsFor`); `usePatched` is `false` everywhere (reserve mechanism).
 - `lib/default.nix` re-exports `lib/machine.nix` (`mkMachine`) + `iso/common.nix` (`mkIso`/`mkIsoConfig`).
 - `pkgs/default.nix` is the single source of truth for both the overlay's `pkgsConfig` and flake `packages`. Configs prefixed `iso-` are auto-exposed as flake packages, **x86_64-linux only**.
-- `overlay.nix` — NUR + one `(self: super: ...)` overlay exposing `pkgsUnstable`, `pkgs2511`, `pkgsPr`, `pkgsConfig`. Convention: overlay lambdas in modules use `(self: super:)` — never `final:`/`prev:`.
+- `overlay.nix` — NUR + one `(self: super: ...)` overlay exposing `pkgsUnstable`, `pkgsPr`, `pkgsConfig`. Convention: overlay lambdas in modules use `(self: super:)` — never `final:`/`prev:`.
 - Two unreleased-package layers, do not conflate:
   - **Single package** — `nixpkgs-pr` input (`?ref=pull/537215/head`) → `pkgs.pkgsPr`, consumed in exactly one place: `configurations/configs/specific/ai/default.nix` (`claude-desktop`, xserver-gated).
   - **OS base** — `lib/nixpkgs-patches.nix` → `pkgsPatched` via `pkgs.fetchpatch` (currently PR 562812 libcap_ng static fix). Per-machine opt-in via `usePatched = true`.

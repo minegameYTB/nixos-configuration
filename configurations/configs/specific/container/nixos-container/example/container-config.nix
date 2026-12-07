@@ -34,7 +34,7 @@
 
   ### Container specifics — packages (from the HOST pkgs, so the overlay
   ### is available: pkgs.pkgsUnstable, pkgs.nur, ...)
-  environment.systemPackages = with pkgs.pkgsUnstable; [
+  environment.systemPackages = with pkgs; [
     curl
     jq
     ripgrep
