@@ -85,7 +85,9 @@ at version `2.0.0`, the same version `nixpkgs-main` already carried on 26.11
 bought no different version, so it was **dropped**: the input
 `nixpkgs-25-11`, the overlay attribute `pkgs2511` and the
 `home-manager/features/desktop-core.nix` call site are gone —
-`catppuccin-cursors.mochaDark` comes straight from `pkgs`.
+`catppuccin-cursors.mochaDark` came straight from `pkgs`. That cursor
+package has since been dropped from `desktop-core.nix` entirely (only
+the NUR `aosp-cursors` theme remains).
 
 If a previous-stable pin is ever needed again, add it back as
 `nixpkgs-<release>` / `pkgs<release>` in `flake.nix` + `overlay.nix` and

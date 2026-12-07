@@ -59,11 +59,6 @@
     };
 
     ### Non-flake repos (theming, dotfiles)
-    catppuccin-wallpapers = {
-      url = "github:zhichaoh/catppuccin-wallpapers";
-      flake = false;
-    };
-
     dotfiles-minegameYTB = {
       url = "github:minegameYTB/dotfiles";
       flake = false;
