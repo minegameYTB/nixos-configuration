@@ -110,7 +110,9 @@ fi
 if command -v nix >/dev/null 2>&1; then
   cd "$REPO" || { ko "[live] cannot cd to $REPO"; }
   for e in core health main; do
-    out=$(nix build ".#nixos-auto-update-env-$e" --print-out-paths 2>/dev/null | tail -1) || {
+    # --no-link: no `result` symlink dropped in the repo — the out path is
+    # printed as text below instead of being exposed in the cwd.
+    out=$(nix build ".#nixos-auto-update-env-$e" --no-link --print-out-paths 2>/dev/null | tail -1) || {
       ko "[live] nix build '.#nixos-auto-update-env-$e' failed (hint: git add new files first — untracked paths are invisible to nix)"
       continue
     }
@@ -118,7 +120,7 @@ if command -v nix >/dev/null 2>&1; then
       ko "[live] $out/bin missing for env $e"
       continue
     fi
-    ok "[live] built nixos-auto-update-env-$e"
+    ok "[live] built nixos-auto-update-env-$e -> $out"
     # dangling symlinks = typo'd source path (ln -s succeeds anyway)
     if dangling=$(find "$out/bin" -xtype l); [ -n "$dangling" ]; then
       ko "[live] dangling symlinks in env $e: $dangling"
@@ -126,7 +128,7 @@ if command -v nix >/dev/null 2>&1; then
       ok "[live] no dangling symlinks in env $e"
     fi
   done
-  main_out=$(nix build ".#nixos-auto-update-env-main" --print-out-paths 2>/dev/null | tail -1) || main_out=""
+  main_out=$(nix build ".#nixos-auto-update-env-main" --no-link --print-out-paths 2>/dev/null | tail -1) || main_out=""
   if [ -n "$main_out" ] && [ -d "$main_out/bin" ]; then
     for cmd in "${RUNTIME_DEPS[@]}"; do
       if PATH="$main_out/bin" command -v "$cmd" >/dev/null 2>&1; then
@@ -140,9 +142,9 @@ if command -v nix >/dev/null 2>&1; then
   # makeOverridable `override`/`overrideDerivation` sets that
   # builtins.attrValues fed to symlinkJoin (pre-existing coercion failure),
   # plus the pending-service `timeout` that lives in core only.
-  joined=$(nix build ".#nixos-auto-update-envs" --print-out-paths 2>/dev/null | tail -1) || joined=""
+  joined=$(nix build ".#nixos-auto-update-envs" --no-link --print-out-paths 2>/dev/null | tail -1) || joined=""
   if [ -n "$joined" ] && [ -d "$joined/bin" ]; then
-    ok "[live] built nixos-auto-update-envs"
+    ok "[live] built nixos-auto-update-envs -> $joined"
     if [ -e "$joined/bin/timeout" ]; then
       ok "[live] joined env resolves timeout"
     else
