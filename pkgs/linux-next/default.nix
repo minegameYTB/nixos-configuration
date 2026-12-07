@@ -11,11 +11,9 @@
 # toolchain; set it to "13" | "14" | "15" to use pkgs.gcc<version>Stdenv
 # instead (e.g. to bisect a toolchain regression).
 {
-  lib,
   fetchgit,
   buildLinux,
   pkgs,
-  stdenv,
   gccVersion ? null,
   ...
 }@args:

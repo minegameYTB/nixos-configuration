@@ -18,7 +18,6 @@
   fetchurl,
   buildLinux,
   pkgs,
-  stdenv,
   gccVersion ? null,
   ...
 }@args:

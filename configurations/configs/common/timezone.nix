@@ -1,4 +1,4 @@
-{ config, properties, ... }:
+{ properties, ... }:
 
 {
   # Set your time zone.

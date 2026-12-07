@@ -1,5 +1,5 @@
 ### Call pkgs.pkgsUnstable to use latest lutris and wineStaging
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   ### Add lutris (define override to add wineStaging in the environment of lutris)

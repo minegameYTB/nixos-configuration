@@ -1,6 +1,5 @@
 {
   lib,
-  inputs,
   config,
   pkgs,
   #ghostty,
@@ -28,35 +27,28 @@
       '')
 
     ])
-    ++ (with pkgs.pkgsUnstable; [
-      # Extra packages always installed (from pkgs.pkgsUnstable)
-      #ventoy
-    ])
-    ++ (
-      lib.optionals config.services.xserver.enable (
-        with pkgs;
-        [
-          # GUI Packages (only if X11 is enabled)
-          gparted
-          easyeffects
+    ### Extra packages always installed: #ventoy (add via pkgs.pkgsUnstable if needed)
+    ++ (lib.optionals config.services.xserver.enable (
+      with pkgs;
+      [
+        # GUI Packages (only if X11 is enabled)
+        gparted
+        easyeffects
 
-          ### Chromium based browser
-          vivaldi
-          vivaldi-ffmpeg-codecs
+        ### Chromium based browser
+        vivaldi
+        vivaldi-ffmpeg-codecs
 
-          # Ghostty
-          #ghostty.packages.${pkgs.stdenvNoCC.hostPlatform.system}.default
-          ghostty
-        ]
-        ### x86_64 only GUI packages
-        ++ lib.optionals pkgs.stdenvNoCC.hostPlatform.isx86_64 [
-          # onlyoffice-desktopeditors
-          upscayl
-        ]
-      )
-      ++ (with pkgs.pkgsUnstable; [
-        # Extra GUI packages from pkgs.pkgsUnstable (only if X11 is enabled)
-        #bottles
-      ])
+        # Ghostty
+        #ghostty.packages.${pkgs.stdenvNoCC.hostPlatform.system}.default
+        ghostty
+      ]
+      ### x86_64 only GUI packages
+      ++ lib.optionals pkgs.stdenvNoCC.hostPlatform.isx86_64 [
+        # onlyoffice-desktopeditors
+        upscayl
+      ]
+    )
+      ### Extra GUI packages (only if X11 is enabled): #bottles (add via pkgs.pkgsUnstable if needed)
     );
 }

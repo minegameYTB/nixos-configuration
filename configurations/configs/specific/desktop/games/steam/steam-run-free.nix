@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   ### Add steam-run to run fhs required apps (not only gaming apps)

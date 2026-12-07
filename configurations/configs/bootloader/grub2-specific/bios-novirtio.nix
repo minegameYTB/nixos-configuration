@@ -1,4 +1,4 @@
-{ config, ... }:
+{ ... }:
 
 {
   ### Import grub2 settings expression

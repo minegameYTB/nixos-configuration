@@ -1,4 +1,4 @@
-{ config, ... }:
+{ ... }:
 
 {
   ### Use efi partitionment
