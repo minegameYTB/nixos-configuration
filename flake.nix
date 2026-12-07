@@ -290,6 +290,7 @@
             cacert
             deadnix
             shellcheck
+            python3
           ];
         };
       });
