@@ -40,7 +40,6 @@
         vivaldi-ffmpeg-codecs
 
         # Ghostty
-        #ghostty.packages.${pkgs.stdenvNoCC.hostPlatform.system}.default
         ghostty
       ]
       ### x86_64 only GUI packages
