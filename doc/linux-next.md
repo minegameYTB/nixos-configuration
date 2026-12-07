@@ -3,14 +3,12 @@
 ## Overview
 
 Experimental, manually-pinned `linux-next` kernel (`7.3.0-rc5-next-20261002`
-at the time of writing). Two usage paths share the same package:
+at the time of writing). Usage paths:
 
 - **Flake package** — `nix build '.#linux-next'` (kernel derivation only).
-- **Test VM** — `vm-linux-next-efi` in `machine.nix` (CLI EFI, btrfs,
-  hostname `nixos-kvm-srv-next`), which forces
-  `boot.kernelPackages` to it via an inline module using
-  `pkgs.pkgsConfig.linux-next`. No auto-update on that machine
-  (moving-target kernel, manual testing only).
+- **From a module** — `pkgs.pkgsConfig.linux-next` to force
+  `boot.kernelPackages` on a throwaway test machine (inline module,
+  `lib.mkForce` + `lib.recurseIntoAttrs`).
 
 ## Architecture
 
@@ -18,11 +16,10 @@ at the time of writing). Two usage paths share the same package:
 pkgs/linux-next/default.nix   # buildLinux + shallow fetchgit of linux-next.git
 pkgs/linux-next/update.sh     # refresh the rev/hash/version pin
 pkgs/default.nix              # exposes it as pkgsConfig.linux-next (=> '.#linux-next')
-machine.nix                   # vm-linux-next-efi consumes pkgs.pkgsConfig.linux-next
 ```
 
 Deliberately excluded: extra patches/options, ZFS (doesn't build against
-`-next`, hence the btrfs-only test VM).
+`-next`).
 NixOS `common-config.nix` stays enabled so systemd/initrd requirements are met;
 `ignoreConfigErrors = true` tolerates options that `-next` renamed or removed.
 
@@ -48,11 +45,8 @@ the script derives it from the prefetched source.
 ## Building
 
 ```bash
-# Kernel only (iterate here on version/modDirVersion issues)
-nix build '.#nixosConfigurations.vm-linux-next-efi.config.boot.kernelPackages.kernel' --no-link
-
-# Bootable VM
-nix build '.#nixosConfigurations.vm-linux-next-efi.config.system.build.vm'
+# Kernel derivation only (iterate here on version/modDirVersion issues)
+nix build '.#linux-next' --no-link
 ```
 
 Full build from source: ~30–60 min, ~20 GiB, no binary cache.
@@ -62,14 +56,16 @@ Full build from source: ~30–60 min, ~20 GiB, no binary cache.
 - `modDirVersion X is wrong, it should be: Y` → set `version` to `Y`
   (or re-run `update.sh --write`, which computes it).
 - Out-of-tree modules (`boot.extraModulePackages`) failing to compile
-  against `-next` → disable them on the test VM case by case.
+  against `-next` → disable them case by case.
 - `error: ... is not tracked by Git` → `git add` new files (flakes only
   see tracked files).
 
 ## Rollback
 
-Stop building `vm-linux-next-efi`, or delete its entry from `machine.nix`.
-Nothing else references the package.
+Nothing consumes the package by default. To remove it entirely: drop the
+`linux-next = callPackage ./linux-next/default.nix { };` line from
+`pkgs/default.nix`, then this page, `pkgs/linux-next/` and its
+`script/run-shellcheck` entry.
 
 ## Choosing the GCC version
 
@@ -102,11 +98,13 @@ Use it when a kernel update misbehaves, to tell a packaging/patch problem
 apart from an upstream regression. ZFS-compatible (unlike linux-next),
 so it can also serve as a fallback on ZFS machines.
 
-To point the test VM at it instead of linux-next, swap one line in the
-`vm-linux-next-efi` inline module in `machine.nix`:
+To use it instead of linux-next on a test machine, point the inline
+module at it:
 
 ```nix
-pkgs.linuxPackagesFor pkgs.pkgsConfig.linux-pinned
+boot.kernelPackages = lib.mkForce (
+  lib.recurseIntoAttrs (pkgs.linuxPackagesFor pkgs.pkgsConfig.linux-pinned)
+);
 ```
 
 To re-pin to another stable release: take `version` + `hash` from

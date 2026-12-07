@@ -40,8 +40,8 @@ in
   nspawnctl = callPackage ./nspawnctl/default.nix { };
 
   # Linux-next test kernel (pinned commit, see ./linux-next/default.nix).
-  # Exposed here so NixOS modules can use `pkgs.pkgsConfig.linux-next`
-  # and so it is directly buildable via `nix build '.#linux-next'`.
+  # Exposed as `pkgs.pkgsConfig.linux-next` (overridable) and buildable
+  # directly via `nix build '.#linux-next'`.
   linux-next = callPackage ./linux-next/default.nix { };
 
   # Pinned vanilla kernel (frozen reference, see ./linux-pinned/default.nix).

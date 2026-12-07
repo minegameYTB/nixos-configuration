@@ -33,7 +33,7 @@ Flake-based NixOS config on `nixpkgs-main` = **nixos-26.11** channel (authoritat
 
 - `profiles/`: `hp-probook`, `hp-240` (physical) + `vm-desktop`/`vm-cli` presets at `profiles/*-profile.nix`. `machine.nix` combines profile + fs module + bootloader per machine.
 - `marker.hostProfile` (`desktop`|`server`) and `marker.archProfile` (`x86-64-v1..v4`, `amd-zen4`, `aarch64`) are **required** — missing values fail evaluation via assertions (`configurations/modules/misc/marker.nix`).
-- Kernel: stock nixpkgs `linuxPackages` everywhere (CachyOS support removed in 26.11, module `cachyos-kernel.nix` deleted). Per-machine overrides go through `extraModules` (see `vm-linux-next-efi` in `machine.nix`, which forces `pkgs.pkgsConfig.linux-next`).
+- Kernel: stock nixpkgs `linuxPackages` everywhere (CachyOS support removed in 26.11, module `cachyos-kernel.nix` deleted). Per-machine overrides go through `extraModules`; the test kernels stay available as flake packages `.#linux-next` / `.#linux-pinned` (see `doc/linux-next.md`).
 
 ## Home Manager
 
