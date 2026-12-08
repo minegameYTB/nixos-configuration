@@ -70,14 +70,60 @@
       ### ↑/↓ → history prefix search instead of the stock
       ### up/down-line-or-history walk: the autosuggestion is always a
       ### history line starting with the typed text, so ↑/↓ cycle that
-      ### family (`git ` → all `git …`, cursor stays on the prefix, empty
-      ### line walks as before, no match beeps). Terminfo key (application
-      ### mode — what zinputrc binds to up-line-or-history) + CSI form,
-      ### emitted after `. /etc/zinputrc`.
-      [[ -n ''${terminfo[kcuu1]} ]] && bindkey "''${terminfo[kcuu1]}" history-beginning-search-backward
-      [[ -n ''${terminfo[kcud1]} ]] && bindkey "''${terminfo[kcud1]}" history-beginning-search-forward
-      bindkey '^[[A' history-beginning-search-backward
-      bindkey '^[[B' history-beginning-search-forward
+      ### family (`git ` → all `git …`, cursor stays on the prefix, no
+      ### match beeps). Terminfo key (application mode — what zinputrc
+      ### binds to up-line-or-history) + CSI form, emitted after
+      ### `. /etc/zinputrc`.
+      ###
+      ### The exception is a line the user has not touched: an empty line,
+      ### or the very line ↑/↓ just fetched with the cursor still at its
+      ### end. That case walks the history with the cursor parked at the
+      ### END of the recalled line instead of at its beginning — before,
+      ### ↑ on an empty line left CURSOR at 0, so the next characters were
+      ### typed in front of the command instead of after it. The line is
+      ### remembered in `_hist_walk_line` so repeated ↑/↓ keep walking:
+      ### as soon as the buffer or the cursor moves, the prefix search
+      ### above takes over again. The memory is dropped on every new line
+      ### via the `zle-line-init` hook — zinputrc already owns that widget,
+      ### add-zle-hook-widget keeps it as the first hook — otherwise a
+      ### later line repeating a previously recalled command would keep
+      ### walking instead of searching its prefix.
+      typeset -g _hist_walk_line=
+      _hist_line_init() {
+        _hist_walk_line=
+      }
+      autoload -Uz add-zle-hook-widget
+      add-zle-hook-widget zle-line-init _hist_line_init
+      _hist_search_backward() {
+        if [[ -z $BUFFER || ( -n $_hist_walk_line && $BUFFER == $_hist_walk_line && $CURSOR == ''${#BUFFER} ) ]]; then
+          ### empty search prefix, so ↑ cycles through the whole history
+          ### whatever the recalled line is, then park the cursor at its end
+          CURSOR=0
+          zle history-beginning-search-backward
+          _hist_walk_line=$BUFFER
+          CURSOR=''${#BUFFER}
+        else
+          _hist_walk_line=
+          zle history-beginning-search-backward
+        fi
+      }
+      zle -N _hist_search_backward
+      _hist_search_forward() {
+        if [[ -z $BUFFER || ( -n $_hist_walk_line && $BUFFER == $_hist_walk_line && $CURSOR == ''${#BUFFER} ) ]]; then
+          CURSOR=0
+          zle history-beginning-search-forward
+          _hist_walk_line=$BUFFER
+          CURSOR=''${#BUFFER}
+        else
+          _hist_walk_line=
+          zle history-beginning-search-forward
+        fi
+      }
+      zle -N _hist_search_forward
+      [[ -n ''${terminfo[kcuu1]} ]] && bindkey "''${terminfo[kcuu1]}" _hist_search_backward
+      [[ -n ''${terminfo[kcud1]} ]] && bindkey "''${terminfo[kcud1]}" _hist_search_forward
+      bindkey '^[[A' _hist_search_backward
+      bindkey '^[[B' _hist_search_forward
       ### Colour the listed candidates like `ls` — the snippet is the one
       ### from zshcompsys(1) under `list-colors`. LS_COLORS only exists
       ### after the `dircolors` line in /etc/zshrc, hence the guard.
