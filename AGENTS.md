@@ -26,7 +26,7 @@ Flake-based NixOS config on `nixpkgs-main` = **nixos-26.11** channel (authoritat
 - `overlay.nix` — NUR + one `(self: super: ...)` overlay exposing `pkgsUnstable`, `pkgsPr`, `pkgsConfig`. Convention: overlay lambdas in modules use `(self: super:)` — never `final:`/`prev:`.
 - Two unreleased-package layers, do not conflate:
   - **Single package** — `nixpkgs-pr` input (`?ref=pull/537215/head`) → `pkgs.pkgsPr`, consumed in exactly one place: `configurations/configs/specific/ai/default.nix` (`claude-desktop`, xserver-gated).
-  - **OS base** — `lib/nixpkgs-patches.nix` → `pkgsPatched` via `pkgs.fetchpatch` (currently PR 562812 libcap_ng static fix). Per-machine opt-in via `usePatched = true`.
+  - **OS base** — `lib/nixpkgs-patches.nix` → `pkgsPatched` via `pkgs.fetchpatch` (patch list currently empty — reserve mechanism only). Per-machine opt-in via `usePatched = true`.
 - `lib/repo.nix` is the canonical `repoUrl` (packaging, `/etc/os-release` `CONFIG_URL`, install clone). Runtime override: `INSTALL_REPO_URL`. Branch comes from the `.branch` file.
 
 ## Machines: profile + marker + kernel
@@ -73,5 +73,5 @@ Flake-based NixOS config on `nixpkgs-main` = **nixos-26.11** channel (authoritat
 - `networking.extraHosts` blocklist is **active but xserver-gated** (`lib.mkIf config.services.xserver.enable`): `extraHosts` is `types.lines`, an unguarded `lib.optionals` list breaks every headless build.
 - No secrets in repo; initial passwords are `"nixos"`.
 - Docs live in `doc/` (`INSTALL`, `ISO`, `containers`, `HM`, `modules`, `config-modules`, `auto-update`, `udev-by-fs`, `release-cycle`). Trust `flake.nix`/`machine.nix`/scripts over prose when they conflict.
-- Values that embed the NixOS release number (`knownReleases` in the zen-browser config-module, `nixpkgs-main`, `stateVersion`, …) are catalogued in `doc/release-cycle.md` — run its checklist when starting or promoting a cycle. The 26.11 squash missed `knownReleases`, leaving `@nx`/`@nxOpt` on `unstable`.
+- Values that embed the NixOS release number (`knownReleases` in the zen-browser config-module, `nixpkgs-main`, `stateVersion`, …) are catalogued in `doc/release-cycle.md` — run its checklist when starting or promoting a cycle. The 26.11 cycle initially missed `knownReleases`; fixed on 2026-12-06 (`c57f0fa`) — the list now contains `26.11`.
 - Scratch dir for experiments: `/tmp/opencode`.
