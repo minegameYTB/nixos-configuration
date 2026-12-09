@@ -14,14 +14,7 @@
 let
   ### Patch sources: GitHub PR patches (url + hash) or local patch files
   patchList = [
-    {
-      ### typescript-language-server 6.0.2 pnpm hash fix — remove after
-      ### nixos-unstable promotion of #572951
-      ### https://github.com/NixOS/nixpkgs/pull/572951
-      url = "https://github.com/NixOS/nixpkgs/pull/572951.patch";
-      hash = "sha256-aQG98PUp2WsbI7ZKuTPcjCibCIKb2ldl75Tbl58+i8A=";
-    }
-
+    ### (empty: no out-of-tree patch currently needed — #572951 landed in 26.11)
     ### Local patches (uncomment as needed)
     #../configurations/patch/nixpkgs/0000-qemu-fix-version.patch
     #../configurations/patch/nixpkgs/0000-libvirt-update.patch
