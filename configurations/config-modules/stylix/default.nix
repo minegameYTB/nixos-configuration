@@ -12,7 +12,7 @@
   ### Stylix config (enable follows GNOME activation)
   stylix = {
     enable = config.services.desktopManager.gnome.enable;
-    image = "${inputs.dotfiles-minegameYTB}/wallpapers/Wierschem.jpeg";
+    image = "${inputs.dotfiles-minegameYTB}/wallpapers/Custom/john-tree.png";
     polarity = "dark";
     fonts = {
       sansSerif = {

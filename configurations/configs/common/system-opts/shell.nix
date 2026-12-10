@@ -137,6 +137,21 @@
       ### Exclude `/` from WORDCHARS so Alt+Backspace (backward-kill-word)
       ### deletes one path segment at a time instead of the entire path.
       WORDCHARS="''${WORDCHARS//\/}"
+      ### Alt+← / Alt+→ → word-wise movement (backward-word/forward-word).
+      ### Ghostty encodes alt+arrow with the xterm PC-style function key
+      ### CSI `ESC [ 1 ; 3 C|D` (its function_keys table: pcStyle
+      ### "\x1b[1;{}D"), and the stock zsh keymap binds NO modified key at
+      ### all — `bindkey -M main '^[[1;3D'` answers `undefined-key`. An
+      ### unbound CSI sequence beeps and leaves its trailing bytes in the
+      ### edit buffer: Alt+← typed a literal `;3D`, which became
+      ### `;3D: command not found` on Enter — the "weird characters"
+      ### report. Plain Alt+Backspace and Alt+Return were unaffected
+      ### because they are ESC-prefixed keys, not CSI-parameter keys, so
+      ### only the modified arrows misbehaved. WORDCHARS above drops `/`,
+      ### so these two move over one path segment at a time, matching
+      ### what Alt+Backspace deletes.
+      bindkey '^[[1;3D' backward-word
+      bindkey '^[[1;3C' forward-word
       ### Alt+Return inserts a real newline so several commands can be
       ### edited as one block (see apps.nix). menuselect has no binding for
       ### ^[^M and falls back to the main keymap, where self-insert-unmeta
