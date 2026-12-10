@@ -50,7 +50,7 @@
 
       ### Themes
       ### Override papirus-icon-theme to set folder color (see other available color here: https://github.com/costales/folder-color/?tab=readme-ov-file#create-a-new-theme)
-      (papirus-icon-theme.override { color = "grey"; })
+      (papirus-icon-theme.override { color = "green"; })
 
       ### Gtk theme
       adw-gtk3
