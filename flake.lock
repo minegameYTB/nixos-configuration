@@ -118,11 +118,11 @@
     "dotfiles-minegameYTB": {
       "flake": false,
       "locked": {
-        "lastModified": 1796611077,
-        "narHash": "sha256-ANzDnaU8CYGjOAYnncXOUz7Ds04KT47/yqjI3AJbdvA=",
+        "lastModified": 1796931161,
+        "narHash": "sha256-vJGBqI+1xDQD/qrf31Pm2ILJ5Bd17TSjPbhIbFMCX0I=",
         "owner": "minegameYTB",
         "repo": "dotfiles",
-        "rev": "96246088b69731361970dca4492c6262d58357ae",
+        "rev": "40426e514eaa4d717997de6ea6f79ee4eb34db1a",
         "type": "github"
       },
       "original": {
