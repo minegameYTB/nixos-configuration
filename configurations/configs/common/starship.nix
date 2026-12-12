@@ -16,10 +16,10 @@
   settings = {
     ### starship kills `git status` (and friends) after `command_timeout`
     ### ms — default a tight 500 ms, while a warm `git status` here takes
-    ### 0.2–0.9 s and the cold first run in a big worktree 8–35 s. 10 s
+    ### 0.2–0.9 s and the cold first run in a big worktree 8–35 s. 15 s
     ### covers every warm case plus most cold starts; a genuinely hung git
     ### is still killed rather than freezing the prompt forever.
-    command_timeout = 10000;
+    command_timeout = 15000;
     ### Prompt layout: the tokyo-night preset's format, verbatim, plus
     ### `$cmd_duration` before `$time` (same #1d2230 powerline group) and
     ### `$shell`, the privilege marker and `$character` on the second line.
