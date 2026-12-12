@@ -134,9 +134,12 @@
       ### Case-insensitive matching: `cd A` completes to alpha/… instead of
       ### ringing the bell (case folded on both sides, always on).
       zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
-      ### Exclude `/` from WORDCHARS so Alt+Backspace (backward-kill-word)
-      ### deletes one path segment at a time instead of the entire path.
+      ### Exclude `/`, `*` and `#` from WORDCHARS so Alt+Backspace
+      ### (backward-kill-word) stops at path separators, globs and `#`
+      ### (e.g. flake refs) instead of deleting the whole token.
       WORDCHARS="''${WORDCHARS//\/}"
+      WORDCHARS="''${WORDCHARS//\*}"
+      WORDCHARS="''${WORDCHARS//\#}"
       ### Alt+← / Alt+→ → word-wise movement (backward-word/forward-word).
       ### Ghostty encodes alt+arrow with the xterm PC-style function key
       ### CSI `ESC [ 1 ; 3 C|D` (its function_keys table: pcStyle
@@ -148,8 +151,8 @@
       ### report. Plain Alt+Backspace and Alt+Return were unaffected
       ### because they are ESC-prefixed keys, not CSI-parameter keys, so
       ### only the modified arrows misbehaved. WORDCHARS above drops `/`,
-      ### so these two move over one path segment at a time, matching
-      ### what Alt+Backspace deletes.
+      ### `*` and `#`, so these two move over one segment at a time,
+      ### matching what Alt+Backspace deletes.
       bindkey '^[[1;3D' backward-word
       bindkey '^[[1;3C' forward-word
       ### Alt+Return inserts a real newline so several commands can be
