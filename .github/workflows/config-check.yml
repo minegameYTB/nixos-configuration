@@ -22,7 +22,7 @@ on:
     - cron: "17 6 * * 1"
 
 concurrency:
-  group: pr-check-${{ github.event.pull_request.number }}
+  group: config-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
