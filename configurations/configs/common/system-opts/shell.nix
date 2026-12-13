@@ -140,6 +140,7 @@
       WORDCHARS="''${WORDCHARS//\/}"
       WORDCHARS="''${WORDCHARS//\*}"
       WORDCHARS="''${WORDCHARS//\#}"
+      WORDCHARS="''${WORDCHARS//\-}"
       ### Alt+← / Alt+→ → word-wise movement (backward-word/forward-word).
       ### Ghostty encodes alt+arrow with the xterm PC-style function key
       ### CSI `ESC [ 1 ; 3 C|D` (its function_keys table: pcStyle
