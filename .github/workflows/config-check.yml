@@ -8,15 +8,21 @@
 # the flake-autoupdate buffer pointer. Full validation (service envs,
 # QEMU VM test, soak) stays in flake-autoupdate.yml after merge.
 
-name: pr-check
+name: config-check
 
 on:
   pull_request:
     branches: ["flake"]
     paths-ignore: ["doc/**", "**.md"]
 
+  workflow_dispatch:
+  schedule:
+    # Weekly full check of the flake branch: catches external breakage
+    # (vanished sources, upstream removals) even without an open PR.
+    - cron: "17 6 * * 1"
+
 concurrency:
-  group: pr-check-${{ github.event.pull_request.number }}
+  group: config-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
