@@ -4,7 +4,7 @@
 # (plus the soak schedule), so a PR branch gets no evaluation before merge.
 # This workflow fills that gap: shell test suites, toplevel drvPath
 # evaluation and a full toplevel build for one physical machine (hp-240)
-# and one VM (vm-cli-efi). Read-only permissions: it can never move
+# and one VM (vm-cli-efi-zfs). Read-only permissions: it can never move
 # the flake-autoupdate buffer pointer. Full validation (service envs,
 # QEMU VM test, soak) stays in flake-autoupdate.yml after merge.
 
@@ -22,7 +22,7 @@ concurrency:
 env:
   # One physical machine + one VM: representative toplevel coverage
   # without evaluating every configuration on each PR.
-  MACHINES: "hp-240 vm-cli-efi"
+  MACHINES: "hp-240 vm-cli-efi-zfs"
 
 permissions:
   contents: read
