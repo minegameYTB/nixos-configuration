@@ -123,7 +123,9 @@ automatically:
 - `iso/common.nix` — image `baseName`, `volumeID`, `versionStr`
 - `pkgs/nixos-config/default.nix` — package `version`
 - `configurations/configs/common/system-opts/version.nix` — `IMAGE_VERSION` /
-  `system.nixos.label`
+  `system.nixos.label` (the initrd's copy of the file deliberately strips
+  `IMAGE_VERSION`, see the comment there — that keeps the initrd from being
+  rebuilt on every bump)
 - `script/update-flake` — reads `lib.version` from the lock for the commit
   subject
 
