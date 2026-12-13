@@ -1,0 +1,78 @@
+# pr-check — evaluation gate for pull requests targeting flake.
+#
+# flake-autoupdate.yml only runs on pushes to flake / prepare/** / feat/**
+# (plus the soak schedule), so a PR branch gets no evaluation before merge.
+# This workflow fills that gap: shell test suites, toplevel drvPath
+# evaluation and a full toplevel build for one physical machine (hp-240)
+# and one VM (vm-cli-efi-zfs). Read-only permissions: it can never move
+# the flake-autoupdate buffer pointer. Full validation (service envs,
+# QEMU VM test, soak) stays in flake-autoupdate.yml after merge.
+
+name: pr-check
+
+on:
+  pull_request:
+    branches: ["flake"]
+    paths-ignore: ["doc/**", "**.md"]
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # One physical machine + one VM: representative toplevel coverage
+  # without evaluating every configuration on each PR.
+  MACHINES: "hp-240 vm-cli-efi-zfs"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: DeterminateSystems/determinate-nix-action@v3.24.3
+      # GHA-backed cache, zero-config. FlakeHub upload explicitly off: it
+      # needs an account + id-token and only adds noise without one.
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
+
+      - name: Shell test suites
+        run: |
+          set -euo pipefail
+          for t in test/test-*.sh; do
+            echo "--- $t"
+            bash "$t"
+          done
+
+      - name: Instantiate key configurations
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          for m in $MACHINES; do
+            echo "--- $m (eval)"
+            # Filter the known-benign builtins.derivation/options.json warning
+            # (nix evaluation quirk): exit code and real errors are preserved,
+            # only the warning lines are dropped.
+            nix eval ".#nixosConfigurations.$m.config.system.build.toplevel.drvPath" --raw \
+              2> >(grep -v -e "without a proper context" -e "will not have a correct store reference" 1>&2)
+            echo
+          done
+
+      - name: Build key configuration toplevels
+        run: |
+          set -euo pipefail
+          # Full toplevel builds, unlike the eval-only soak workflow:
+          # catches package build failures before merge, while the PR
+          # context still makes them easy to fix. Most paths come from
+          # cache.nixos.org / the GHA cache; only local derivations build.
+          # shellcheck disable=SC2086
+          for m in $MACHINES; do
+            echo "--- $m (build)"
+            nix build ".#nixosConfigurations.$m.config.system.build.toplevel" \
+              --no-link --print-out-paths
+          done
