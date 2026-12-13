@@ -66,7 +66,7 @@ in
     allowReboot = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Automatically reboot when the new generation changes kernel, init or initrd. The reboot waits out rebootDelayMinutes first and can be cancelled by creating the cancel marker file. A countdown interrupted before it could reboot (suspend, service stop, power-off) is rescheduled by the next run while the staged generation still differs from the running one.";
+      description = "Automatically reboot when the new generation changes kernel or init (PID 1); an initrd-only change does not count, since its content only applies at the next boot and unrelated bumps (plymouth, firmware, microcode) rebuild it constantly. The reboot waits out rebootDelayMinutes first and can be cancelled by creating the cancel marker file. A countdown interrupted before it could reboot (suspend, service stop, power-off) is rescheduled by the next run while the staged generation still differs from the running one.";
     };
 
     rebootDelayMinutes = lib.mkOption {

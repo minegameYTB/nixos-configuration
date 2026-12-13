@@ -22,7 +22,7 @@ else
   ko "reboot-countdown extraction broken"
 fi
 
-# ── _needs_reboot: boot-critical files, including initrd ──
+# ── _needs_reboot: kernel + init only (the initrd is deliberately out) ──
 fragment services.nix reboot-needed > "$T/need.func"
 # Fragments carry Nix `''${...}` escapes (the reboot-pending override):
 # resolve them to plain bash ${...} before sourcing.
@@ -42,7 +42,8 @@ run_need(){
     kernel) echo changed > "$n/kernel" ;;
     init) echo changed > "$n/init" ;;
     initrd) echo changed > "$n/initrd" ;;
-    missing) rm -f "$n/initrd" ;;
+    missing) rm -f "$n/kernel" ;;
+    missing-initrd) rm -f "$n/initrd" ;;
   esac
   local rc=0
   if bash -c "source \"$T/need.func\"; _needs_reboot \"$b\" \"$n\"" 2>/dev/null; then
@@ -56,8 +57,12 @@ run_need(){
 run_need same 1 "identical kernel/init/initrd -> no reboot"
 run_need kernel 0 "kernel change -> reboot"
 run_need init 0 "init change -> reboot"
-run_need initrd 0 "initrd-only change -> reboot (regression)"
-run_need missing 0 "missing boot file -> reboot"
+# Regression (hp-240, nixpkgs 4d32be5 -> 66c57d8): kernel and systemd were
+# byte-identical while the initrd moved on plymouth-initrd-plugins/themes +
+# initrd-release — the countdown must stay silent for that.
+run_need initrd 1 "initrd-only change -> no reboot (plymouth/initrd-release bump)"
+run_need missing 0 "missing kernel -> reboot (comparison unsafe)"
+run_need missing-initrd 1 "missing initrd -> no reboot (initrd not compared)"
 
 # ── _reboot_pending: a staged reboot that never happened must stay visible ──
 # Derives from the live symlinks (booted vs profile), so a completed reboot
@@ -71,6 +76,7 @@ run_pending(){
   case "$mut" in
     same) : ;;
     kernel) echo changed > "$n/kernel" ;;
+    initrd) echo changed > "$n/initrd" ;;
     nodir) rm -rf "$n" ;;
   esac
   local rc=0
@@ -84,6 +90,7 @@ run_pending(){
 }
 run_pending "same generation -> nothing owed" 1 same
 run_pending "kernel staged, not booted -> pending" 0 kernel
+run_pending "initrd-only staged -> nothing owed" 1 initrd
 run_pending "missing profile dir -> nothing owed (safe)" 1 nodir
 
 # ── wiring: the unchanged-source path must be able to retry a pending reboot ──

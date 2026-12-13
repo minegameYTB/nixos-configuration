@@ -178,12 +178,19 @@ in
 
       # >>>BEGIN reboot-needed
       _needs_reboot() {
-        # A new boot generation differs in more than kernel/init: initrd is
-        # rebuilt whenever stage-1 modules, firmware or kernel config change.
-        # Missing any of these files means the generation cannot be compared
-        # safely, so prefer a reboot over silently booting stale boot files.
+        # Only what runs *now* counts: the kernel and PID 1 (the toplevel
+        # `init` is systemd, cp'd from $systemd/lib/systemd/systemd). The
+        # initrd is deliberately NOT compared: it is rebuilt by bumps that
+        # change nothing at runtime — measured on hp-240 between nixpkgs
+        # 4d32be5 and 66c57d8, kernel and systemd were byte-identical while
+        # the initrd moved on plymouth-initrd-plugins/themes and
+        # initrd-release, which fired a reboot countdown for a splash
+        # screen update. initrd content only matters at the next boot, and
+        # the staged generation is already the boot default. Missing
+        # kernel/init means the comparison cannot be trusted, so prefer a
+        # reboot over silently booting stale boot files.
         local booted="$1" new="$2" f
-        for f in kernel init initrd; do
+        for f in kernel init; do
           cmp -s "$booted/$f" "$new/$f" || return 0
         done
         return 1
@@ -191,7 +198,7 @@ in
 
       _reboot_pending() {
         # Is a reboot still owed to an earlier run? True while the running
-        # generation differs from the profile one in kernel/init/initrd —
+        # generation differs from the profile one in kernel/init —
         # i.e. a staged update whose countdown never reached
         # `systemctl reboot` (suspend froze it, the service was stopped,
         # the machine was powered off mid-window). Derived from the live
