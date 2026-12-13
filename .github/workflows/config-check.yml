@@ -16,6 +16,7 @@ on:
     paths-ignore: ["doc/**", "**.md"]
 
   workflow_dispatch:
+  workflow_call:
   schedule:
     # Weekly full check of the flake branch: catches external breakage
     # (vanished sources, upstream removals) even without an open PR.

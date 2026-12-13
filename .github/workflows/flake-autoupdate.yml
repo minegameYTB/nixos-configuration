@@ -128,8 +128,16 @@ jobs:
           # QEMU uses kvm:tcg, so it also works on runners without KVM.
           nix build '.#checks.x86_64-linux.auto-update-vm' --print-build-logs --print-out-paths
 
+  # Full configuration health (shell tests, eval, toplevel builds for
+  # hp-240 + vm-cli-efi-zfs), shared with the standalone config-check
+  # workflow. The buffer pointer only moves if this is green too.
+  config-check:
+    uses: ./.github/workflows/config-check.yml
+    permissions:
+      contents: read
+
   advance:
-    needs: check
+    needs: [check, config-check]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
