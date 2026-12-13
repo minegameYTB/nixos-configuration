@@ -1,0 +1,64 @@
+# pr-check — evaluation gate for pull requests targeting flake.
+#
+# flake-autoupdate.yml only runs on pushes to flake / prepare/** / feat/**
+# (plus the soak schedule), so a PR branch gets no evaluation before merge.
+# This workflow fills that gap: shell test suites plus toplevel drvPath
+# evaluation for one physical machine (hp-240) and one VM (vm-cli-efi).
+# Eval-only, no toplevel builds, no write permissions: it can never move
+# the flake-autoupdate buffer pointer. Full validation (service envs,
+# QEMU VM test, soak) stays in flake-autoupdate.yml after merge.
+
+name: pr-check
+
+on:
+  pull_request:
+    branches: ["flake"]
+    paths-ignore: ["doc/**", "**.md"]
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # One physical machine + one VM: representative toplevel coverage
+  # without evaluating every configuration on each PR.
+  MACHINES: "hp-240 vm-cli-efi"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: DeterminateSystems/determinate-nix-action@v3.24.3
+      # GHA-backed cache, zero-config. FlakeHub upload explicitly off: it
+      # needs an account + id-token and only adds noise without one.
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
+
+      - name: Shell test suites
+        run: |
+          set -euo pipefail
+          for t in test/test-*.sh; do
+            echo "--- $t"
+            bash "$t"
+          done
+
+      - name: Instantiate key configurations
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          for m in $MACHINES; do
+            echo "--- $m (eval)"
+            # Filter the known-benign builtins.derivation/options.json warning
+            # (nix evaluation quirk): exit code and real errors are preserved,
+            # only the warning lines are dropped.
+            nix eval ".#nixosConfigurations.$m.config.system.build.toplevel.drvPath" --raw \
+              2> >(grep -v -e "without a proper context" -e "will not have a correct store reference" 1>&2)
+            echo
+          done
