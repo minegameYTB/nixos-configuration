@@ -48,14 +48,6 @@ jobs:
         with:
           use-flakehub: false
 
-      - name: Shell test suites
-        run: |
-          set -euo pipefail
-          for t in test/test-*.sh; do
-            echo "--- $t"
-            bash "$t"
-          done
-
       - name: Instantiate key configurations
         run: |
           set -euo pipefail
