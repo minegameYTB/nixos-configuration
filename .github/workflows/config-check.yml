@@ -29,7 +29,7 @@ concurrency:
 env:
   # One physical machine + one VM: representative toplevel coverage
   # without evaluating every configuration on each PR.
-  MACHINES: "hp-240 vm-cli-efi-zfs"
+  MACHINES: "hp-240 vm-cli-efi-zfs vm-cli-bios"
 
 permissions:
   contents: read
