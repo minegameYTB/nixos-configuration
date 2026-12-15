@@ -80,6 +80,7 @@
   ### Exclude some Gnome default packages
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour # Gnome Tour
+    gnome-extensions-app # Gnome Extensions (app); extensions themselves keep running
     epiphany # Gnome Web
     #totem # Gnome Totem (video)
     gnome-maps # Gnome maps
