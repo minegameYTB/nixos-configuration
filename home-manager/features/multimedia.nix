@@ -17,15 +17,11 @@ in
       #pika-backup
       #warp
     ])
-    ++ lib.optionals isX86_64 (
-      (with pkgs; [
-        discord
-      ])
-      ++ (with pkgs.pkgsUnstable; [
-        ### deezer-enhanced is my upstream contribution, tracked on unstable
-        deezer-enhanced
-      ])
-    )
+    ++ lib.optionals isX86_64 (with pkgs.pkgsUnstable; [
+      discord
+      ### deezer-enhanced is my upstream contribution, tracked on unstable
+      deezer-enhanced
+    ])
     ++ lib.optionals isAarch64 (
       with pkgs;
       [
