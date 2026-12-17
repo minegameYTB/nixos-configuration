@@ -80,10 +80,17 @@ in
       };
     };
 
-    ### SSH service hardening
+    ### SSH service hardening. ReadWritePaths keeps /run writable for
+    ### sshd/session runtime state (pid file, sudo timestamps, dbus and
+    ### systemd sockets): systemd 263 makes /run genuinely read-only
+    ### under ProtectSystem=strict (fixing a bug present since v248
+    ### where MountAPIVFS left it writable), and the nixpkgs openssh
+    ### module declares no RuntimeDirectory/ReadWritePaths of its own.
+    ### Mirrors the VM guest sshd hardening. No-op under 262.2.
     systemd.services.sshd.serviceConfig = lib.mkIf cfg.ssh.enable {
       NoNewPrivileges = true;
       ProtectSystem = "strict";
+      ReadWritePaths = [ "/run" ];
       PrivateTmp = true;
     };
 
