@@ -25,13 +25,18 @@
         "~@privileged"
       ];
 
-      ### Miners: no network. CacheDirectory creates DB on pristine homes;
-      ### %t/dconf stays writable.
+      ### Miners: no network. CacheDirectory creates DB on pristine homes.
+      ### %t stays writable: systemd 263 makes /run genuinely read-only
+      ### under ProtectSystem=strict when MountAPIVFS is implied (here by
+      ### ProtectControlGroups/ProtectKernelTunables/ProtectProc), fixing
+      ### a v248 bug that left it writable; declare the runtime dir the
+      ### miners already use today (dconf, sockets) instead of relying
+      ### on that bug. No-op under 262.2.
       minerConfine = {
         ProtectSystem = "strict";
         ProtectHome = "read-only";
         CacheDirectory = "tracker3";
-        ReadWritePaths = [ "%t/dconf" ];
+        ReadWritePaths = [ "%t" ];
         PrivateTmp = true;
         NoNewPrivileges = true;
         ProtectKernelTunables = true;
@@ -51,14 +56,15 @@
         UMask = "0077";
       };
 
-      ### Evolution: same FS, network kept for sync.
+      ### Evolution: same FS, network kept for sync. %t writable for the
+      ### same systemd 263 reason as minerConfine above.
       syncConfine = {
         ProtectSystem = "strict";
         ProtectHome = "read-only";
         StateDirectory = "evolution";
         ConfigurationDirectory = "evolution";
         CacheDirectory = "evolution";
-        ReadWritePaths = [ "%t/dconf" ];
+        ReadWritePaths = [ "%t" ];
         PrivateTmp = true;
         NoNewPrivileges = true;
         ProtectKernelTunables = true;
