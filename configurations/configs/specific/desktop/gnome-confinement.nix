@@ -25,8 +25,14 @@
         "~@privileged"
       ];
 
-      ### Miners: no network. CacheDirectory creates DB on pristine homes;
-      ### %t/dconf stays writable.
+      ### Miners: no network. CacheDirectory creates DB on pristine homes.
+      ### %t/dconf is deliberately the ONLY writable runtime path: the
+      ### confinement is meant to stay strict and minimal. systemd 263
+      ### makes /run genuinely read-only under ProtectSystem=strict when
+      ### MountAPIVFS is implied (here by ProtectControlGroups/
+      ### ProtectKernelTunables/ProtectProc), fixing a v248 bug that
+      ### left it writable; the explicit %t/dconf declaration is exactly
+      ### what 263 requires, so no widening is wanted.
       minerConfine = {
         ProtectSystem = "strict";
         ProtectHome = "read-only";
