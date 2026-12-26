@@ -48,6 +48,14 @@ in
   # Same usage: `pkgs.pkgsConfig.linux-pinned`, `nix build '.#linux-pinned'`.
   linux-pinned = callPackage ./linux-pinned/default.nix { };
 
+  # Validity VFS495 (138a:003f) libfprint TOD driver for hp-probook.
+  # Exposed as `pkgs.pkgsConfig.libfprint-2-tod1-vfs495` and buildable
+  # directly via `nix build '.#libfprint-2-tod1-vfs495'`. The output
+  # embeds commands.bin, derived at build time from HP's SoftPaq:
+  # non-redistributable, never upload it as a CI artifact or push it
+  # to a public cache (see doc/fingerprint-vfs495.md).
+  libfprint-2-tod1-vfs495 = callPackage ./libfprint-2-tod1-vfs495/default.nix { };
+
   nixos-auto-update-env-core = autoUpdateEnvs.core;
   nixos-auto-update-env-health = autoUpdateEnvs.health;
   nixos-auto-update-env-main = autoUpdateEnvs.main;
