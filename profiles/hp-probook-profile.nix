@@ -6,6 +6,9 @@
     ### Core
     ../configurations/hardware-configuration/machines/hp-probook/hardware-configuration.nix
     ../configurations/hardware-configuration/specific/intel-firmware.nix
+    # Validity VFS495 fingerprint reader, phase 1: fprintd enroll/verify
+    # only, PAM disabled (see doc/fingerprint-vfs495.md)
+    ../configurations/hardware-configuration/specific/fingerprint-vfs495.nix
     ../configurations/configs/networking
     ../configurations/configs/system/tmp-on-tmpfs.nix
     ../configurations/configs/specific/laptop/power-mgmt.nix
