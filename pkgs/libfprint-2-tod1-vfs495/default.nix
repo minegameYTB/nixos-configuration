@@ -43,7 +43,7 @@ stdenv.mkDerivation {
     owner = "Ahmad-b1995";
     repo = "vfs495-driver";
     rev = "a30ad91b81f56fc1681c9346b2d0103b97c0d277";
-    hash = "sha256-xzqjMyBRMWz653zQg1mZ937+LRJnKaxzYexO5AgmAFM=";
+    hash = "sha256-0sBYG+zGxwfPhbAO1msqVBQyXLnFDCGg7rRrGXCG6oI=";
   };
 
   # The meson project lives in driver/ at the repository root.
