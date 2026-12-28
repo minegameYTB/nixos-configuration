@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   inputs,
   ...
@@ -8,6 +9,25 @@
 {
   ### Import stylix module
   imports = [ inputs.stylix.nixosModules.stylix ];
+
+  ### Skip the gtksourceview 4/5 test-suite, only where stylix patches the
+  ### package (stylix.targets.gtksourceview injects base16-stylix.xml, which
+  ### changes the derivation hash so it is never a binary-cache hit and is
+  ### always built locally). Its checkPhase runs the tests under xvfb-run and
+  ### `test-region` intermittently aborts with "cannot open display: :99"
+  ### (Xvfb not ready yet), which blocks the whole nixos-rebuild through
+  ### virt-manager -> system-path -> toplevel.
+  nixpkgs.overlays = lib.mkIf config.stylix.enable [
+    (self: super: {
+      gtksourceview4 = super.gtksourceview4.overrideAttrs (oldAttrs: {
+        doCheck = false;
+      });
+
+      gtksourceview5 = super.gtksourceview5.overrideAttrs (oldAttrs: {
+        doCheck = false;
+      });
+    })
+  ];
 
   ### Stylix config (enable follows GNOME activation)
   stylix = {
