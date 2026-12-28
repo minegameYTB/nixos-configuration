@@ -82,10 +82,16 @@ stdenv.mkDerivation {
   # private captures/ recordings (they hold fingerprint scans) that are
   # not in the repository. Run only the unit test explicitly instead of
   # relying on the others skipping cleanly without their data.
+  #
+  # Note on paths: mesonConfigurePhase cd's into $mesonBuildDir ("build"
+  # under the source root picked by postUnpack) and stays there, so every
+  # phase after configure runs with cwd = build/, not the source root.
+  # `meson test -C build` from here would resolve to build/build; the tests
+  # must be run from inside the build directory instead.
   doCheck = true;
   checkPhase = ''
     runHook preCheck
-    meson test -C build unit --print-errorlogs
+    meson test unit --print-errorlogs
     runHook postCheck
   '';
 
@@ -98,6 +104,10 @@ stdenv.mkDerivation {
   # phase 1 only needs the driver inside fprintd.
   installPhase = ''
     runHook preInstall
+
+    # Step out of the build directory back to the source root (see the
+    # note above checkPhase): everything below is source-relative.
+    cd ..
 
     install -Dm644 build/libfprint-tod-vfs495.so \
       $out/lib/libfprint-2/tod-1/libfprint-tod-vfs495.so
