@@ -19,6 +19,7 @@
 
     ### Services
     ../configurations/configs/networking/tailscale.nix
+    ../configurations/configs/networking/tailscale-subnet-router.nix
     #../configurations/configs/system/services/nix-channel-rm-dirs.nix
 
     ### Vm specific option

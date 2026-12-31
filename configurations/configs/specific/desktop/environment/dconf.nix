@@ -476,6 +476,18 @@ in
               remove-old-trash-files = true;
             };
             ### Other gsettings settings here
+          }
+          ### Tailscale GNOME extension: make it symlink its Nautilus
+          ### extension (nautilus/tailscale-taildrop.py) into the file
+          ### manager's own extensions directory
+          ### (~/.local/share/nautilus-python/extensions). The shell side only
+          ### reads this key; the prefs-window probe is satisfied by the
+          ### compat symlink in gnome.nix. Nautilus reads the directory once
+          ### at startup: quit it to see the "Send with Taildrop" entry.
+          // lib.optionalAttrs config.services.tailscale.enable {
+            "org/gnome/shell/extensions/tailscale-gnome" = {
+              nautilus-integration = true;
+            };
           };
         }
       ];

@@ -10,9 +10,26 @@
   ###   - sets reverse-path filtering to loose, required to route through
   ###     exit nodes / subnet routers
   ###   - does NOT enable IP forwarding (this node is not a router)
+  ###
+  ### extraSetFlags (re-applied by tailscaled-set, and again by
+  ### tailscale-login-notify once the node is authenticated):
+  ###   - --exit-node=auto:any: track the suggested exit node and switch
+  ###     automatically when availability/latency change — no node name
+  ###     hardcoded here. FAIL-CLOSED: while no exit node is approved and
+  ###     online, internet traffic is blackholed on purpose (the exit node
+  ###     itself must be auto-approved in the tailnet policy file, see
+  ###     autoApprovers.exitNode, otherwise this kills connectivity).
+  ###   - --exit-node-allow-lan-access=true: keep the local subnet (LAN)
+  ###     reachable while the exit node is active — by default Tailscale
+  ###     tunnels everything, LAN included, and 192.168.x.x becomes
+  ###     unreachable from this node.
   services.tailscale = {
     enable = true;
     openFirewall = true;
     useRoutingFeatures = "client";
+    extraSetFlags = [
+      "--exit-node=auto:any"
+      "--exit-node-allow-lan-access=true"
+    ];
   };
 }

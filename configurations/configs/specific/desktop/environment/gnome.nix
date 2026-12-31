@@ -77,9 +77,16 @@
       bluetooth-battery-meter
       gsconnect
     ])
-    ### Tailscale extension only where the daemon is enabled (drives the local
-    ### `tailscale` CLI + tailscaled socket on the host)
-    ++ lib.optional config.services.tailscale.enable pkgs.gnomeExtensions.tailscale;
+    ### Tailscale extension + nautilus-python only where the daemon is enabled.
+    ### The extension drives the local `tailscale` CLI + tailscaled socket on
+    ### the host; nautilus-python loads its Taildrop file-manager extension.
+    ### Nautilus finds that loader through NAUTILUS_4_EXTENSION_DIR (set by the
+    ### GNOME module to the system path's lib/nautilus/extensions-4, where this
+    ### package lands its own lib/nautilus/extensions-4/*.so).
+    ++ lib.optionals config.services.tailscale.enable [
+      pkgs.gnomeExtensions.tailscale
+      pkgs.nautilus-python
+    ];
 
   ### Exclude some Gnome default packages
   environment.gnome.excludePackages = with pkgs; [
@@ -97,6 +104,19 @@
 
   ### Disable gnome-inital-setup package
   services.gnome.gnome-initial-setup.enable = false;
+
+  ### The Tailscale extension's preferences probe for nautilus-python in
+  ### hard-coded FHS locations (/usr/lib/nautilus/extensions-4/...) and grey
+  ### out the Taildrop file-manager switch when they are missing. NixOS has no
+  ### /usr/lib: expose a compat symlink so the prefs window reports the truth
+  ### (Nautilus itself goes through NAUTILUS_4_EXTENSION_DIR, see the package
+  ### list above).
+  system.activationScripts.nautilus-python-fhs-compat = lib.mkIf config.services.tailscale.enable {
+    text = ''
+      mkdir -p /usr/lib/nautilus/extensions-4
+      ln -sfn ${pkgs.nautilus-python}/lib/nautilus/extensions-4/libnautilus-python.so /usr/lib/nautilus/extensions-4/libnautilus-python.so
+    '';
+  };
 
   ### Disable some services
   systemd.services."getty@tty1".enable = false;
