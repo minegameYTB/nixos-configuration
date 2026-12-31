@@ -11,6 +11,7 @@
     ./system-settings.nix
     ./disk-symlinks.nix
     ./fonts.nix
+    ./kmscon.nix
     ./shell.nix
     ./version.nix
     ./vm-variant.nix

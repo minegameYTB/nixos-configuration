@@ -194,6 +194,20 @@ in
     usePatched = false;
   };
 
+  # Tailscale gateway VM (exit node + subnet router) — Proxmox guest, EFI
+  vm-tailscale-gateway = mkMachine {
+    hostname = "nixos-tailscale-gateway";
+    profile = ./profiles/vm-tailscale-gateway-profile.nix;
+    fs = fs "btrfs";
+    extraModules = [
+      boot.efi
+      ### Auto-update enabled (see doc/auto-update.md)
+      (autoUpdate "vm-tailscale-gateway")
+    ];
+    withHomeManager = false;
+    usePatched = false;
+  };
+
   ### --- Test VMs ---
 
   # VM preset (desktop efi LUKS btrfs)
