@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -75,7 +76,10 @@
       caffeine
       bluetooth-battery-meter
       gsconnect
-    ]);
+    ])
+    ### Tailscale extension only where the daemon is enabled (drives the local
+    ### `tailscale` CLI + tailscaled socket on the host)
+    ++ lib.optional config.services.tailscale.enable pkgs.gnomeExtensions.tailscale;
 
   ### Exclude some Gnome default packages
   environment.gnome.excludePackages = with pkgs; [

@@ -16,6 +16,7 @@
     ../configurations/configs/specific/desktop/browser
 
     ### Services
+    ../configurations/configs/networking/tailscale.nix
     #../configurations/configs/system/services/nix-channel-rm-dirs.nix
 
     ### Vm specific option

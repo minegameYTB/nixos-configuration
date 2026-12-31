@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -281,22 +282,26 @@ in
             };
 
             "org/gnome/shell" = {
-              enabled-extensions = with pkgs.gnomeExtensions; [
-                appindicator.extensionUuid
-                blur-my-shell.extensionUuid
-                dash-to-dock.extensionUuid
-                hide-activities-button.extensionUuid
-                logo-menu.extensionUuid
-                user-themes.extensionUuid
-                tiling-assistant.extensionUuid
-                clipboard-history.extensionUuid
-                no-overview.extensionUuid
-                quick-settings-audio-panel.extensionUuid
-                grand-theft-focus.extensionUuid
-                caffeine.extensionUuid
-                bluetooth-battery-meter.extensionUuid
-                gsconnect.extensionUuid
-              ];
+              enabled-extensions =
+                with pkgs.gnomeExtensions;
+                [
+                  appindicator.extensionUuid
+                  blur-my-shell.extensionUuid
+                  dash-to-dock.extensionUuid
+                  hide-activities-button.extensionUuid
+                  logo-menu.extensionUuid
+                  user-themes.extensionUuid
+                  tiling-assistant.extensionUuid
+                  clipboard-history.extensionUuid
+                  no-overview.extensionUuid
+                  quick-settings-audio-panel.extensionUuid
+                  grand-theft-focus.extensionUuid
+                  caffeine.extensionUuid
+                  bluetooth-battery-meter.extensionUuid
+                  gsconnect.extensionUuid
+                ]
+                ### Tailscale extension only where the service is enabled (see gnome.nix)
+                ++ lib.optional config.services.tailscale.enable tailscale.extensionUuid;
               favorite-apps = [
                 "zen-beta.desktop"
                 "org.gnome.Calendar.desktop"
