@@ -97,12 +97,17 @@ run_case(){
 
 count(){ grep -c "$1" "$CALLS" 2>/dev/null || true; }
 
-# ── 1: success first try → 1 build, no sleep ──
+# ── 1: success first try → 1 build, no sleep, no /result out-link ──
 rc=$(run_case "$T/sync.func" 0)
 if [[ "$rc" == "rc=0" ]] && [[ "$(count '^REBUILD:')" -eq 1 ]] && [[ "$(count '^SLEEP:')" -eq 0 ]]; then
   ok "success first try → single build, no sleep ($rc)"
 else
   ko "case success-first-try ($rc): $(cat "$CALLS")"
+fi
+if grep -q '^REBUILD: build --no-link ' "$CALLS"; then
+  ok "build passes --no-link (no /result out-link in CWD)"
+else
+  ko "build missing --no-link: $(grep '^REBUILD:' "$CALLS" | head -1)"
 fi
 
 # ── 2: two transient failures then success → 3 builds, 2 sleeps of 60s ──

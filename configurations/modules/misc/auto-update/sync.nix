@@ -271,11 +271,16 @@ in
       if [ "$build_max_attempts" -gt 1 ]; then
         _status INFO "Building the new system configuration (attempt $build_attempt/$build_max_attempts)..."
       fi
+      ### --no-link: without it `nixos-rebuild build` creates a `result`
+      ### out-link in CWD — `/` for this systemd service — leaving /result at
+      ### the filesystem root (and pinning the staged generation as a GC
+      ### root). The boot action already passes --no-link internally.
       if "''${nixos_label_env[@]}" timeout \
         --signal=TERM \
         --kill-after=1m \
         "${cfg.timeouts.build}" \
         nixos-rebuild build \
+        --no-link \
         --flake "$FLAKE#${cfg.configuration}" \
         --log-format "$AUTO_UPDATE_NIX_LOG_FORMAT"; then
         return 0
