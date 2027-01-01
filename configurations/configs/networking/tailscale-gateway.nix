@@ -29,6 +29,14 @@
   ###     always-on VM (home uplink, home public IP)
   ###   - --advertise-routes=192.168.1.0/24: expose the LAN where Proxmox
   ###     lives to the tailnet — adjust the subnet if your LAN differs
+  ###   - --ssh: Tailscale SSH server on the tailnet IP only (port 22 of
+  ###     the 100.x address; the regular sshd is untouched). Access is
+  ###     decided by the `ssh` section of the tailnet policy file, which
+  ###     must name tag:gateway in dst (autogroup:self only matches
+  ###     user-owned devices) and list the allowed local accounts by name,
+  ###     e.g. { "action": "check", "src": ["autogroup:member"],
+  ###     "dst": ["tag:gateway"], "users": ["minegame", "root"] }.
+  ###     No SSH keys to distribute: the tailnet identity is the credential.
   ###
   ### Both need approval: admin console (Machines → this node → Edit route
   ### settings) or autoApprovers.exitNode / autoApprovers.routes in the tailnet
@@ -45,6 +53,7 @@
     extraSetFlags = [
       "--advertise-exit-node"
       "--advertise-routes=192.168.1.0/24"
+      "--ssh"
     ];
   };
 }
