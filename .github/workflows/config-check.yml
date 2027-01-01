@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: DeterminateSystems/determinate-nix-action@v3.24.3
+      - uses: DeterminateSystems/determinate-nix-action@v3.25.0
       # GHA-backed cache, zero-config. FlakeHub upload explicitly off: it
       # needs an account + id-token and only adds noise without one.
       - uses: DeterminateSystems/magic-nix-cache-action@v15
