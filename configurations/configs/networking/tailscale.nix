@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
   imports = [ ./tailscale-login.nix ];
@@ -25,6 +25,8 @@
   ###     unreachable from this node.
   services.tailscale = {
     enable = true;
+    ### Tailscale from nixpkgs-unstable (pkgsUnstable, see overlay.nix)
+    package = pkgs.pkgsUnstable.tailscale;
     openFirewall = true;
     useRoutingFeatures = "client";
     extraSetFlags = [

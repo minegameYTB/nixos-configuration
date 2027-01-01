@@ -19,7 +19,9 @@
 
     ### Server specific
     ../configurations/configs/specific/vm/guest/openssh.nix
-    ../configurations/configs/specific/vm/guest/tailscale.nix
+    ### Tailscale is not enabled on CLI VM presets: the dedicated
+    ### vm-tailscale-gateway handles exit node + subnet routing, so these
+    ### VMs are reached through its advertised subnet route.
 
     ### Other
     ../configurations/hardware-configuration/specific/swap.nix

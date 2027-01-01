@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
   imports = [ ./tailscale-login.nix ];
@@ -24,6 +24,8 @@
   ### ("Use subnet routes" in mobile apps, --accept-routes on Linux).
   services.tailscale = {
     enable = true;
+    ### Tailscale from nixpkgs-unstable (pkgsUnstable, see overlay.nix)
+    package = pkgs.pkgsUnstable.tailscale;
     openFirewall = true;
     useRoutingFeatures = "both";
     extraSetFlags = [

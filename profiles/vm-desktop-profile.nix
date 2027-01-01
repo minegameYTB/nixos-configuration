@@ -16,7 +16,9 @@
     ../configurations/configs/specific/desktop/browser
 
     ### Services
-    ../configurations/configs/networking/tailscale.nix
+    ### Tailscale is not enabled on desktop VMs: the dedicated
+    ### vm-tailscale-gateway handles exit node + subnet routing, so these
+    ### VMs are reached through its advertised subnet route.
     #../configurations/configs/system/services/nix-channel-rm-dirs.nix
 
     ### Vm specific option
