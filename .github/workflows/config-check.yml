@@ -2,11 +2,11 @@
 #
 # flake-autoupdate.yml only runs on pushes to flake / prepare/** / feat/**
 # (plus the soak schedule), so a PR branch gets no evaluation before merge.
-# This workflow fills that gap: shell test suites, toplevel drvPath
-# evaluation and a full toplevel build for one physical machine (hp-240)
-# and one VM (vm-cli-efi-zfs). Read-only permissions: it can never move
-# the flake-autoupdate buffer pointer. Full validation (service envs,
-# QEMU VM test, soak) stays in flake-autoupdate.yml after merge.
+# This workflow fills that gap: toplevel drvPath evaluation for the
+# representative machines plus full toplevel builds for a subset of them
+# (see MACHINES / EVAL_ONLY below). Read-only permissions: it can never
+# move the flake-autoupdate buffer pointer. Full validation (service
+# envs, QEMU VM test, soak) stays in flake-autoupdate.yml after merge.
 
 name: config-check
 
@@ -27,9 +27,18 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # One physical machine + one VM: representative toplevel coverage
-  # without evaluating every configuration on each PR.
-  MACHINES: "hp-240 vm-cli-efi-zfs vm-cli-bios"
+  # Representative toplevel coverage without building every
+  # configuration on each PR. MACHINES are evaluated AND built;
+  # EVAL_ONLY machines are only evaluated (drvPath instantiation).
+  # vm-tailscale-gateway is built: it auto-updates from the buffer, so
+  # its toplevel must be proven before the pointer can advance, and it
+  # is the only built configuration with Tailscale enabled.
+  # hp-probook is eval-only: building its full desktop closure on every
+  # PR is too heavy, but evaluation still covers the Tailscale client,
+  # the GNOME extension gating and the login helper wiring that no
+  # built machine exercises.
+  MACHINES: "hp-240 vm-cli-efi-zfs vm-cli-bios vm-tailscale-gateway"
+  EVAL_ONLY: "hp-probook"
 
 permissions:
   contents: read
@@ -52,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           # shellcheck disable=SC2086
-          for m in $MACHINES; do
+          for m in $MACHINES $EVAL_ONLY; do
             echo "--- $m (eval)"
             # Filter the known-benign builtins.derivation/options.json warning
             # (nix evaluation quirk): exit code and real errors are preserved,

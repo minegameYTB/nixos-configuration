@@ -1,7 +1,10 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./tailscale-login.nix ];
+  ### withOperator: the GNOME extension drives the local CLI as the
+  ### graphical user, so this client grants it `--operator` (the headless
+  ### gateway import leaves it off).
+  imports = [ (import ./tailscale-login.nix { withOperator = true; }) ];
 
   ### Tailscale client (host-level: the GNOME extension drives the local
   ### `tailscale` CLI / tailscaled socket, so the daemon must run on the host).
@@ -23,6 +26,12 @@
   ###     reachable while the exit node is active — by default Tailscale
   ###     tunnels everything, LAN included, and 192.168.x.x becomes
   ###     unreachable from this node.
+  ###   - --accept-routes=true: actually install the subnet routes other
+  ###     nodes advertise (the gateway's 192.168.1.0/24). Linux clients
+  ###     ignore subnet routes by default; without this the LAN is only
+  ###     reachable through the exit node's default route, and becomes
+  ###     unreachable if the exit node is down or deselected even though
+  ###     the gateway still answers as subnet router.
   services.tailscale = {
     enable = true;
     ### Tailscale from nixpkgs-unstable (pkgsUnstable, see overlay.nix)
@@ -32,6 +41,7 @@
     extraSetFlags = [
       "--exit-node=auto:any"
       "--exit-node-allow-lan-access=true"
+      "--accept-routes=true"
     ];
   };
 }

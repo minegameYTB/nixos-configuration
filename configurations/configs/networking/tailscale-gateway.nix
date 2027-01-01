@@ -1,7 +1,8 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./tailscale-login.nix ];
+  ### No `--operator` here: headless VM, no graphical user drives the CLI.
+  imports = [ (import ./tailscale-login.nix { }) ];
 
   ### Tailscale gateway role: exit node + subnet router enabled by default.
   ###
