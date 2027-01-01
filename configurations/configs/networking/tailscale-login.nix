@@ -2,7 +2,17 @@
 ### clients whose GNOME extension drives the local CLI). Headless
 ### imports (gateway VM) leave it off — nobody there needs to drive
 ### tailscaled without sudo.
-{ withOperator ? false }:
+###
+### motdNotice: also publish the pending login URL as a session MOTD
+### (pam_motd on console/SSH login) and as a pre-login issue file
+### (/run/issue.d, shown by kmscon/agetty above the login prompt). For
+### headless imports, where no graphical session exists to notify:
+### whoever reaches the console sees the URL to open instead of
+### digging through the journal.
+{
+  withOperator ? false,
+  motdNotice ? false,
+}:
 
 {
   config,
@@ -13,6 +23,16 @@
 
 let
   cfg = config.services.tailscale;
+
+  ### Written by the login helper while a login is pending, removed when
+  ### it completes or times out. Lives in the unit's RuntimeDirectory:
+  ### /run is tmpfs, so a reboot can never resurrect a stale URL.
+  motdFile = "/run/tailscale-login-notify/motd";
+  ### Same notice for the pre-login prompt: kmscon (--issue, on by
+  ### default) and agetty display /run/issue.d/*.issue above the login
+  ### prompt. Read when the prompt spawns, so a prompt already on
+  ### screen picks it up at the next cycle (logout, VT switch).
+  issueFile = "/run/issue.d/tailscale.issue";
 
   ### Flags re-applied by `tailscale set` once the node is authenticated:
   ### the NixOS `tailscaled-set` unit runs before login and may fail on an
@@ -80,6 +100,9 @@ let
     systemd_run="${pkgs.systemd}/bin/systemd-run"
     notify_script="${openLoginScript}"
     notified_dir="/run/tailscale-login-notify"
+    motd_file="${motdFile}"
+    issue_file="${issueFile}"
+    motd_notice=${if motdNotice then "1" else "0"}
     set_flags=(${lib.concatMapStringsSep " " lib.escapeShellArg setFlags})
 
     apply_set_flags() {
@@ -91,11 +114,54 @@ let
       fi
     }
 
+    ### Session MOTD (headless imports): publish the pending login URL
+    ### where the next console/SSH login will see it. The file is removed
+    ### with the rest of the runtime directory contents when the helper
+    ### exits (login done or timed out), so it never outlives the URL.
+    write_motd() {
+      [ "$motd_notice" -eq 1 ] || return 0
+      {
+        echo ""
+        echo "Tailscale: this machine is not connected to the tailnet yet."
+        echo "To connect it, open this URL in a browser:"
+        echo "  $url"
+        echo "(URL valid while the login request is pending, 30 min max.)"
+        echo ""
+      } > "$motd_file"
+      ### pam_motd reads the file with the credentials of the user
+      ### logging in, not root's: under this unit's UMask=0077 the file
+      ### would be 0600 root and silently skipped. The URL is already in
+      ### the journal; make it readable by local users.
+      chmod 0644 "$motd_file"
+      ### Pre-login copy for kmscon/agetty (see issueFile above)
+      mkdir -p "''${issue_file%/*}"
+      ### Same UMask trap as the motd file: mkdir under UMask=0077
+      ### creates /run/issue.d as 0700 root, and the issue reader
+      ### cannot traverse it.
+      chmod 0755 "''${issue_file%/*}"
+      cp "$motd_file" "$issue_file"
+      chmod 0644 "$issue_file"
+      ### kmscon reads issue files when the login prompt spawns, and
+      ### the first prompt of the boot predates this URL. Restart the
+      ### console once so the notice shows above the mire without
+      ### waiting for a logout/VT cycle — but only while nobody is
+      ### logged in on tty1 (a live session gets the MOTD instead,
+      ### and restarting would kill it).
+      if ! loginctl list-sessions --no-legend 2>/dev/null | grep -qw tty1; then
+        systemctl try-restart kmsconvt@tty1.service 2>/dev/null || true
+      fi
+    }
+
+    remove_motd() {
+      rm -f "$motd_file" "$issue_file"
+    }
+
     ### Per-boot dedup: don't re-notify the same session for the same URL
     ### (the directory itself is created/removed by RuntimeDirectory= —
     ### /run is read-only under ProtectSystem=strict, only its contents are
     ### writable)
     rm -rf "''${notified_dir:?}"/*
+    remove_motd
 
     status_out="$("$ts" status --json --peers=false 2>&1)"
     state="$(printf '%s' "$status_out" | "$jq" -r '.BackendState // "NoState"' 2>/dev/null || true)"
@@ -136,6 +202,7 @@ let
     fi
 
     echo "Tailscale login URL: $url"
+    write_motd
 
     ### The CLI may exit early while tailscaled keeps the auth pending
     if ! kill -0 "$up_pid" 2>/dev/null; then
@@ -224,6 +291,7 @@ let
         rm -rf "''${notified_dir:?}"/*
         no_session_logged=0
         echo "Tailscale login URL: $url"
+        write_motd
       fi
       if [ "$(date +%s)" -ge "$deadline" ]; then
         echo "Timed out waiting for Tailscale authentication (30 min)"
@@ -237,6 +305,7 @@ let
       kill "$up_pid" 2>/dev/null || true
     fi
     wait "$up_pid" 2>/dev/null || true
+    remove_motd
     rm -rf "''${notified_dir:?}"/*
   '';
 in
@@ -260,6 +329,7 @@ in
       pkgs.systemd
       pkgs.jq
       pkgs.gnused
+      pkgs.gnugrep
     ];
     serviceConfig = {
       Type = "oneshot";
@@ -268,6 +338,9 @@ in
 
       ### Sandboxing
       RuntimeDirectory = "tailscale-login-notify";
+      ### pam_motd (as the logging-in user) must be able to traverse
+      ### this directory to reach the motd file inside.
+      RuntimeDirectoryMode = "0755";
       ### NO mount-namespace sandbox here (ProtectSystem/ProtectHome/
       ### PrivateTmp/PrivateDevices/ProtectKernel*/ProtectControlGroups):
       ### the unit starts at boot BEFORE the user logs in, and /run/user/<uid>
@@ -306,4 +379,21 @@ in
     ### writeShellScript derivation (same convention as ExecStart wrappers)
     script = "${loginNotifyScript}";
   };
+
+  ### Show the pending login URL at console/SSH session start (headless
+  ### imports only). pam_motd shows nothing when the file is absent,
+  ### i.e. whenever no login is pending; `optional` so a missing or
+  ### unreadable file can never block a login.
+  security.pam.services = lib.mkIf (cfg.enable && motdNotice) (
+    lib.genAttrs [ "login" "sshd" ] (service: {
+      rules.session.tailscale-motd = {
+        control = "optional";
+        modulePath = "${pkgs.pam}/lib/security/pam_motd.so";
+        args = [ "motd=${motdFile}" ];
+        ### Right after pam_systemd, with the other session notices;
+        ### relative order so a nixpkgs renumbering cannot collide.
+        order = config.security.pam.services.${service}.rules.session.systemd.order + 10;
+      };
+    })
+  );
 }
