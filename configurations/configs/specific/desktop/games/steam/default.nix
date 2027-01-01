@@ -18,5 +18,17 @@
     extraCompatPackages = with pkgs; [
       pkgsUnstable.proton-ge-bin
     ];
+    ### Explicit font list instead of the default `config.fonts.packages`:
+    ### keeps the Steam FHS stable when unrelated modules append fallback
+    ### fonts (kmscon adds hack-font, which would otherwise rebuild the
+    ### FHS environment for every machine with Steam).
+    fontPackages = with pkgs; [
+      nerd-fonts.jetbrains-mono
+      noto-fonts-cjk-sans
+      noto-fonts-cjk-serif
+      noto-fonts-color-emoji
+      dejavu_fonts
+      liberation_ttf
+    ];
   };
 }
