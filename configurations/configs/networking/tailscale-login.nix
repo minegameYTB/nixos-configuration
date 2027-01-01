@@ -141,6 +141,15 @@ let
       chmod 0755 "''${issue_file%/*}"
       cp "$motd_file" "$issue_file"
       chmod 0644 "$issue_file"
+      ### kmscon reads issue files when the login prompt spawns, and
+      ### the first prompt of the boot predates this URL. Restart the
+      ### console once so the notice shows above the mire without
+      ### waiting for a logout/VT cycle — but only while nobody is
+      ### logged in on tty1 (a live session gets the MOTD instead,
+      ### and restarting would kill it).
+      if ! loginctl list-sessions --no-legend 2>/dev/null | grep -qw tty1; then
+        systemctl try-restart kmsconvt@tty1.service 2>/dev/null || true
+      fi
     }
 
     remove_motd() {
