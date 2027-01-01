@@ -1,3 +1,9 @@
+### withOperator: grant `--operator` to the graphical user (desktop
+### clients whose GNOME extension drives the local CLI). Headless
+### imports (gateway VM) leave it off — nobody there needs to drive
+### tailscaled without sudo.
+{ withOperator ? false }:
+
 {
   config,
   lib,
@@ -12,15 +18,19 @@ let
   ### the NixOS `tailscaled-set` unit runs before login and may fail on an
   ### unauthenticated node, so the login helper applies them again here.
   ### `--operator` lets the graphical user drive the local CLI (GNOME
-  ### extension) without sudo; target the first normal user declared in
-  ### users.users. `extraSetFlags` carries server flags such as
-  ### `--advertise-exit-node`.
+  ### extension) without sudo; target the first normal user in
+  ### users.users (attrset order, i.e. alphabetical by username — there
+  ### is exactly one normal user on these machines). Only granted when
+  ### the import asks for it (withOperator). `extraSetFlags` carries
+  ### server flags such as `--advertise-exit-node`.
   firstNormalUser = lib.findFirst (u: u.isNormalUser) null (
     lib.attrValues (lib.filterAttrs (_: u: u.isNormalUser) config.users.users)
   );
   setFlags = lib.unique (
     cfg.extraSetFlags
-    ++ lib.optionals (firstNormalUser != null) [ "--operator=${firstNormalUser.name}" ]
+    ++ lib.optionals (withOperator && firstNormalUser != null) [
+      "--operator=${firstNormalUser.name}"
+    ]
   );
 
   ### Runs inside a transient systemd *user* unit: shows a clickable

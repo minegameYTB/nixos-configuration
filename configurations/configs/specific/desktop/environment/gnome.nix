@@ -111,11 +111,26 @@
   ### /usr/lib: expose a compat symlink so the prefs window reports the truth
   ### (Nautilus itself goes through NAUTILUS_4_EXTENSION_DIR, see the package
   ### list above).
-  system.activationScripts.nautilus-python-fhs-compat = lib.mkIf config.services.tailscale.enable {
-    text = ''
-      mkdir -p /usr/lib/nautilus/extensions-4
-      ln -sfn ${pkgs.nautilus-python}/lib/nautilus/extensions-4/libnautilus-python.so /usr/lib/nautilus/extensions-4/libnautilus-python.so
-    '';
+  ### Not mkIf-gated: when Tailscale is disabled again, the script must
+  ### still run once to remove the compat symlink a previous generation
+  ### left behind (it would otherwise dangle into a garbage-collected
+  ### store path). Only a symlink pointing at nautilus-python is removed.
+  system.activationScripts.nautilus-python-fhs-compat = {
+    text =
+      if config.services.tailscale.enable then
+        ''
+          mkdir -p /usr/lib/nautilus/extensions-4
+          ln -sfn ${pkgs.nautilus-python}/lib/nautilus/extensions-4/libnautilus-python.so /usr/lib/nautilus/extensions-4/libnautilus-python.so
+        ''
+      else
+        ''
+          compat_link=/usr/lib/nautilus/extensions-4/libnautilus-python.so
+          if [ -L "$compat_link" ]; then
+            case "$(readlink "$compat_link")" in
+              *nautilus-python*) rm -f "$compat_link" ;;
+            esac
+          fi
+        '';
   };
 
   ### Disable some services
