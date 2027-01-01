@@ -114,10 +114,10 @@ let
       [ "$motd_notice" -eq 1 ] || return 0
       {
         echo ""
-        echo "Tailscale : cette machine n'est pas encore connectée au tailnet."
-        echo "Pour la connecter, ouvre cette URL dans un navigateur :"
+        echo "Tailscale: this machine is not connected to the tailnet yet."
+        echo "To connect it, open this URL in a browser:"
         echo "  $url"
-        echo "(URL valable tant que la demande de connexion est en attente, 30 min max.)"
+        echo "(URL valid while the login request is pending, 30 min max.)"
         echo ""
       } > "$motd_file"
     }
