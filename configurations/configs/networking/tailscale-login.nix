@@ -135,6 +135,10 @@ let
       chmod 0644 "$motd_file"
       ### Pre-login copy for kmscon/agetty (see issueFile above)
       mkdir -p "''${issue_file%/*}"
+      ### Same UMask trap as the motd file: mkdir under UMask=0077
+      ### creates /run/issue.d as 0700 root, and the issue reader
+      ### cannot traverse it.
+      chmod 0755 "''${issue_file%/*}"
       cp "$motd_file" "$issue_file"
       chmod 0644 "$issue_file"
     }
