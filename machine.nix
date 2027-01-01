@@ -204,7 +204,12 @@ in
       ### Auto-update enabled (see doc/auto-update.md)
       (autoUpdate "vm-tailscale-gateway")
     ];
-    withHomeManager = false;
+    ### Home Manager like the CLI VMs (cliOverrides strips the desktop
+    ### features): without it there is no ~/.zshrc stub from the
+    ### shell-no-zsh-hm feature and zsh greets every console login with
+    ### its new-user question.
+    userOverrides = cliOverrides;
+    withHomeManager = true;
     usePatched = false;
   };
 
