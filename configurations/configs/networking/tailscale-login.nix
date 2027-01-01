@@ -329,6 +329,7 @@ in
       pkgs.systemd
       pkgs.jq
       pkgs.gnused
+      pkgs.gnugrep
     ];
     serviceConfig = {
       Type = "oneshot";
