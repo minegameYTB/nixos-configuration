@@ -4,9 +4,11 @@
 ### tailscaled without sudo.
 ###
 ### motdNotice: also publish the pending login URL as a session MOTD
-### (pam_motd on console/SSH login). For headless imports, where no
-### graphical session exists to notify: whoever logs in on the console
-### sees the URL to open instead of digging through the journal.
+### (pam_motd on console/SSH login) and as a pre-login issue file
+### (/run/issue.d, shown by kmscon/agetty above the login prompt). For
+### headless imports, where no graphical session exists to notify:
+### whoever reaches the console sees the URL to open instead of
+### digging through the journal.
 {
   withOperator ? false,
   motdNotice ? false,
@@ -26,6 +28,11 @@ let
   ### it completes or times out. Lives in the unit's RuntimeDirectory:
   ### /run is tmpfs, so a reboot can never resurrect a stale URL.
   motdFile = "/run/tailscale-login-notify/motd";
+  ### Same notice for the pre-login prompt: kmscon (--issue, on by
+  ### default) and agetty display /run/issue.d/*.issue above the login
+  ### prompt. Read when the prompt spawns, so a prompt already on
+  ### screen picks it up at the next cycle (logout, VT switch).
+  issueFile = "/run/issue.d/tailscale.issue";
 
   ### Flags re-applied by `tailscale set` once the node is authenticated:
   ### the NixOS `tailscaled-set` unit runs before login and may fail on an
@@ -94,6 +101,7 @@ let
     notify_script="${openLoginScript}"
     notified_dir="/run/tailscale-login-notify"
     motd_file="${motdFile}"
+    issue_file="${issueFile}"
     motd_notice=${if motdNotice then "1" else "0"}
     set_flags=(${lib.concatMapStringsSep " " lib.escapeShellArg setFlags})
 
@@ -125,6 +133,14 @@ let
       ### would be 0600 root and silently skipped. The URL is already in
       ### the journal; make it readable by local users.
       chmod 0644 "$motd_file"
+      ### Pre-login copy for kmscon/agetty (see issueFile above)
+      mkdir -p "''${issue_file%/*}"
+      cp "$motd_file" "$issue_file"
+      chmod 0644 "$issue_file"
+    }
+
+    remove_motd() {
+      rm -f "$motd_file" "$issue_file"
     }
 
     ### Per-boot dedup: don't re-notify the same session for the same URL
@@ -132,6 +148,7 @@ let
     ### /run is read-only under ProtectSystem=strict, only its contents are
     ### writable)
     rm -rf "''${notified_dir:?}"/*
+    remove_motd
 
     status_out="$("$ts" status --json --peers=false 2>&1)"
     state="$(printf '%s' "$status_out" | "$jq" -r '.BackendState // "NoState"' 2>/dev/null || true)"
@@ -275,6 +292,7 @@ let
       kill "$up_pid" 2>/dev/null || true
     fi
     wait "$up_pid" 2>/dev/null || true
+    remove_motd
     rm -rf "''${notified_dir:?}"/*
   '';
 in
