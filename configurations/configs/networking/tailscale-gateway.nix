@@ -2,9 +2,9 @@
 
 {
   ### No `--operator` here: headless VM, no graphical user drives the CLI.
-  ### motdNotice: no graphical session to notify either, so a pending
-  ### login URL is shown as MOTD at console/SSH session start instead.
-  imports = [ (import ./tailscale-login.nix { motdNotice = true; }) ];
+  ### issueNotice: no graphical session to notify either, so a pending
+  ### login URL is shown above the console login prompt instead.
+  imports = [ (import ./tailscale-login.nix { issueNotice = true; }) ];
 
   ### Tailscale gateway role: exit node + subnet router enabled by default.
   ###
