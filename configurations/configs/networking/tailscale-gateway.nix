@@ -13,6 +13,16 @@
   ###   - "client" half keeps the loose reverse-path filtering required for
   ###     routed tailnet traffic
   ###
+  ### extraUpFlags:
+  ###   - --advertise-tags=tag:gateway: authenticate as a role identity
+  ###     instead of a user. Tagged devices get node key expiry disabled
+  ###     by default, which is what an unattended appliance needs — no
+  ###     180-day re-authentication nobody is there to click. The tag must
+  ###     exist in the tailnet policy file (tagOwners) before the first
+  ###     tagged login, and ACLs must name tag:gateway where they used to
+  ###     name the user. Trade-offs of a tagged identity: no Taildrop, no
+  ###     SSH initiated toward user-owned devices — neither is needed here.
+  ###
   ### extraSetFlags (re-applied by tailscaled-set and again by
   ### tailscale-login-notify once the node is authenticated):
   ###   - --advertise-exit-node: route clients' Internet traffic through this
@@ -31,6 +41,7 @@
     package = pkgs.pkgsUnstable.tailscale;
     openFirewall = true;
     useRoutingFeatures = "both";
+    extraUpFlags = [ "--advertise-tags=tag:gateway" ];
     extraSetFlags = [
       "--advertise-exit-node"
       "--advertise-routes=192.168.1.0/24"
