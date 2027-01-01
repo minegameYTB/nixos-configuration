@@ -120,6 +120,11 @@ let
         echo "(URL valid while the login request is pending, 30 min max.)"
         echo ""
       } > "$motd_file"
+      ### pam_motd reads the file with the credentials of the user
+      ### logging in, not root's: under this unit's UMask=0077 the file
+      ### would be 0600 root and silently skipped. The URL is already in
+      ### the journal; make it readable by local users.
+      chmod 0644 "$motd_file"
     }
 
     ### Per-boot dedup: don't re-notify the same session for the same URL
@@ -301,6 +306,9 @@ in
 
       ### Sandboxing
       RuntimeDirectory = "tailscale-login-notify";
+      ### pam_motd (as the logging-in user) must be able to traverse
+      ### this directory to reach the motd file inside.
+      RuntimeDirectoryMode = "0755";
       ### NO mount-namespace sandbox here (ProtectSystem/ProtectHome/
       ### PrivateTmp/PrivateDevices/ProtectKernel*/ProtectControlGroups):
       ### the unit starts at boot BEFORE the user logs in, and /run/user/<uid>
