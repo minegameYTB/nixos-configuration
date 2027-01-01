@@ -5,12 +5,15 @@
   ### Nerd Font glyphs and ANSI colors so starship looks the same as in a
   ### graphical terminal instead of falling back to the kernel bitmap font.
   ### The font package is already in fonts.packages (system-opts/fonts.nix).
+  ### On GNOME the stylix kmscon target overrides font-name/font-size and
+  ### sets the palette; mkDefault keeps the Nerd Font fallback for machines
+  ### where stylix is disabled.
   services.kmscon = {
     enable = true;
     useXkbConfig = true;
     config = {
-      font-name = "JetBrainsMono Nerd Font Mono";
-      font-size = 14;
+      font-name = lib.mkDefault "JetBrainsMono Nerd Font Mono";
+      font-size = lib.mkDefault 14;
       term = "xterm-256color";
     };
   };

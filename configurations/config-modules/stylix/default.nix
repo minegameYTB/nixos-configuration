@@ -52,6 +52,7 @@
       qt.enable = true;
       fontconfig.enable = true;
       console.enable = true;
+      kmscon.enable = true;
       plymouth = {
         enable = true;
         logoAnimated = false;
