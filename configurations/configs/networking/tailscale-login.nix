@@ -2,7 +2,15 @@
 ### clients whose GNOME extension drives the local CLI). Headless
 ### imports (gateway VM) leave it off — nobody there needs to drive
 ### tailscaled without sudo.
-{ withOperator ? false }:
+###
+### motdNotice: also publish the pending login URL as a session MOTD
+### (pam_motd on console/SSH login). For headless imports, where no
+### graphical session exists to notify: whoever logs in on the console
+### sees the URL to open instead of digging through the journal.
+{
+  withOperator ? false,
+  motdNotice ? false,
+}:
 
 {
   config,
@@ -13,6 +21,11 @@
 
 let
   cfg = config.services.tailscale;
+
+  ### Written by the login helper while a login is pending, removed when
+  ### it completes or times out. Lives in the unit's RuntimeDirectory:
+  ### /run is tmpfs, so a reboot can never resurrect a stale URL.
+  motdFile = "/run/tailscale-login-notify/motd";
 
   ### Flags re-applied by `tailscale set` once the node is authenticated:
   ### the NixOS `tailscaled-set` unit runs before login and may fail on an
@@ -80,6 +93,8 @@ let
     systemd_run="${pkgs.systemd}/bin/systemd-run"
     notify_script="${openLoginScript}"
     notified_dir="/run/tailscale-login-notify"
+    motd_file="${motdFile}"
+    motd_notice=${if motdNotice then "1" else "0"}
     set_flags=(${lib.concatMapStringsSep " " lib.escapeShellArg setFlags})
 
     apply_set_flags() {
@@ -89,6 +104,22 @@ let
           echo "WARNING: tailscale set ''${set_flags[*]} failed"
         fi
       fi
+    }
+
+    ### Session MOTD (headless imports): publish the pending login URL
+    ### where the next console/SSH login will see it. The file is removed
+    ### with the rest of the runtime directory contents when the helper
+    ### exits (login done or timed out), so it never outlives the URL.
+    write_motd() {
+      [ "$motd_notice" -eq 1 ] || return 0
+      {
+        echo ""
+        echo "Tailscale : cette machine n'est pas encore connectée au tailnet."
+        echo "Pour la connecter, ouvre cette URL dans un navigateur :"
+        echo "  $url"
+        echo "(URL valable tant que la demande de connexion est en attente, 30 min max.)"
+        echo ""
+      } > "$motd_file"
     }
 
     ### Per-boot dedup: don't re-notify the same session for the same URL
@@ -136,6 +167,7 @@ let
     fi
 
     echo "Tailscale login URL: $url"
+    write_motd
 
     ### The CLI may exit early while tailscaled keeps the auth pending
     if ! kill -0 "$up_pid" 2>/dev/null; then
@@ -224,6 +256,7 @@ let
         rm -rf "''${notified_dir:?}"/*
         no_session_logged=0
         echo "Tailscale login URL: $url"
+        write_motd
       fi
       if [ "$(date +%s)" -ge "$deadline" ]; then
         echo "Timed out waiting for Tailscale authentication (30 min)"
@@ -306,4 +339,21 @@ in
     ### writeShellScript derivation (same convention as ExecStart wrappers)
     script = "${loginNotifyScript}";
   };
+
+  ### Show the pending login URL at console/SSH session start (headless
+  ### imports only). pam_motd shows nothing when the file is absent,
+  ### i.e. whenever no login is pending; `optional` so a missing or
+  ### unreadable file can never block a login.
+  security.pam.services = lib.mkIf (cfg.enable && motdNotice) (
+    lib.genAttrs [ "login" "sshd" ] (service: {
+      rules.session.tailscale-motd = {
+        control = "optional";
+        modulePath = "${pkgs.pam}/lib/security/pam_motd.so";
+        args = [ "motd=${motdFile}" ];
+        ### Right after pam_systemd, with the other session notices;
+        ### relative order so a nixpkgs renumbering cannot collide.
+        order = config.security.pam.services.${service}.rules.session.systemd.order + 10;
+      };
+    })
+  );
 }
