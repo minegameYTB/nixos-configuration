@@ -45,6 +45,11 @@ let
   firstNormalUser = lib.findFirst (u: u.isNormalUser) null (
     lib.attrValues (lib.filterAttrs (_: u: u.isNormalUser) config.users.users)
   );
+  ### Flags for the interactive `tailscale up` that starts the login
+  ### flow: the module's extraUpFlags (e.g. --advertise-tags on the
+  ### gateway). Without this the helper would authenticate with default
+  ### flags only and silently drop the declared identity.
+  upFlags = cfg.extraUpFlags;
   setFlags = lib.unique (
     cfg.extraSetFlags
     ++ lib.optionals (withOperator && firstNormalUser != null) [
@@ -101,6 +106,7 @@ let
     notified_dir="/run/tailscale-login-notify"
     issue_file="${issueFile}"
     issue_notice=${if issueNotice then "1" else "0"}
+    up_flags=(${lib.concatMapStringsSep " " lib.escapeShellArg upFlags})
     set_flags=(${lib.concatMapStringsSep " " lib.escapeShellArg setFlags})
 
     apply_set_flags() {
@@ -172,7 +178,7 @@ let
     ### Trigger the login flow in the background; it stays pending until the
     ### browser validation (or the timeout). Output (incl. the login URL) goes
     ### to the journal.
-    "$ts" up --timeout=30m &
+    "$ts" up --timeout=30m "''${up_flags[@]}" &
     up_pid=$!
 
     ### Wait for tailscaled to publish the auth URL
