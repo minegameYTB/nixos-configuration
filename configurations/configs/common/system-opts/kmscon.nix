@@ -13,7 +13,15 @@
     useXkbConfig = true;
     config = {
       font-name = lib.mkDefault "JetBrainsMono Nerd Font Mono";
-      font-size = lib.mkDefault 14;
+      ### 18 px is comfortable on the 1920x1080 laptop and external displays
+      ### (~213x60 cells). mkForce so stylix's kmscon target (which sets
+      ### fonts.sizes.terminal, 11 px — unreadably small in pixels) does not
+      ### override it. Avoid 0 (auto-detect): its 40-line minimum yields 27 px
+      ### on 1080p, which is way too large.
+      font-size = lib.mkForce 18;
+      ### External + laptop displays: render the same cols/rows on both and
+      ### scale up the font on the larger/high-DPI screen accordingly.
+      multi-monitor = "scaled";
       term = "xterm-256color";
     };
   };
