@@ -5,14 +5,15 @@
   ### Nerd Font glyphs and ANSI colors so starship looks the same as in a
   ### graphical terminal instead of falling back to the kernel bitmap font.
   ### The font package is already in fonts.packages (system-opts/fonts.nix).
-  ### On GNOME the stylix kmscon target overrides font-name/font-size and
-  ### sets the palette; mkDefault keeps the Nerd Font fallback for machines
-  ### where stylix is disabled.
+  ### On GNOME the stylix kmscon target sets the palette and overrides
+  ### font-name/font-size; we keep its palette but force the Nerd Font and
+  ### size below (Adwaita Mono lacks many prompt glyphs and falls back to
+  ### Unifont/emoji fonts that kmscon renders poorly).
   services.kmscon = {
     enable = true;
     useXkbConfig = true;
     config = {
-      font-name = lib.mkDefault "JetBrainsMono Nerd Font Mono";
+      font-name = lib.mkForce "JetBrainsMono Nerd Font Mono";
       ### 18 px is comfortable on the 1920x1080 laptop and external displays
       ### (~213x60 cells). mkForce so stylix's kmscon target (which sets
       ### fonts.sizes.terminal, 11 px — unreadably small in pixels) does not

@@ -82,7 +82,11 @@
     cmd_duration = {
       min_time = 2000;
       style = "bg:#1d2230";
-      format = "[[⏱ $duration ](fg:#7dcfff bg:#1d2230)]($style)";
+      ### Nerd Font clock glyph (same as [time]), not ⏱ U+23F1: neither
+      ### JetBrainsMono Nerd Font Mono nor Adwaita Mono Regular has it, so
+      ### kmscon falls back to Unifont and the stopwatch renders
+      ### tiny/misaligned on the console.
+      format = "[[ $duration ](fg:#7dcfff bg:#1d2230)]($style)";
     };
     ### Real Nerd Font NixOS logo (U+F313, as in starship's
     ### nerd-font-symbols preset) instead of the default ❄️ emoji:
